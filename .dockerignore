@@ -1,0 +1,37 @@
+# Build context for docker/Dockerfile.
+# Allowlist: exclude everything, then re-include only the code and small result files the dashboard reads.
+# Checkpoints (*.pt) and videos are NOT baked in; docker-compose.yml mounts them from the repository folder.
+*
+
+# --- dashboard code and web page ---
+!Pipeline/dashboard.py
+!Pipeline/dashboard_engine.py
+!Pipeline/dashboard_extras.py
+!Pipeline/dashboard_metrics.py
+!Pipeline/pipeline.py
+!Pipeline/dashboard_static/**
+!Pipeline/utils/**
+!Pipeline/warning/**
+
+# --- lens estimation (PolarCurveNet + baselines) and lane model code ---
+!FisheyeDistortion/scripts/**
+!FisheyeDistortion/config/**
+!LaneDetection/model/**
+
+# --- result files shown on the Model comparison tab (all small, all in git) ---
+!FisheyeDistortion/models/kout/*/metrics.json
+!FisheyeDistortion/models/kout/*/norm_stats.json
+!FisheyeDistortion/models/kout/fisheye-v3-eval2/eval.json
+!FisheyeDistortion/out/polar_report/bench_cpu.json
+!Pipeline/Pipeline/kaggle_output/fps.json
+
+# --- image build inputs ---
+!docker/requirements-dashboard.txt
+
+# --- never ship these, even inside allowed folders ---
+**/__pycache__
+**/*.pyc
+**/.ipynb_checkpoints
+**/*.pt
+**/*.pth
+**/*.mp4

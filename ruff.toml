@@ -1,0 +1,9 @@
+# Lint settings used by CI (.github/workflows/ci.yml). Only errors that break code are enforced:
+# syntax errors, undefined names, invalid comparisons. Style is left to the authors.
+target-version = "py311"
+line-length = 120
+extend-exclude = [".venv", ".cache", "**/kaggle_upload/**", "**/runs/**", "**/outputs/**", "**/out/**",
+                  "LaneDetection/LaneDetection_baseline/LaneDetection_baseline", "Pipeline/Pipeline"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# checkpoints: published separately (see CHECKPOINTS.md); remove this line to commit them instead
+*.pt
+*.pth
+*.onnx
+
+# runtime output of the dashboard, benchmark and load test
+Pipeline/outputs/
+.cache/
+
+# videos (sample video for the dashboard goes to media/sample.mp4)
+*.mp4
+*.avi
+*.mov
+media/*
+!media/.gitkeep
+
+# secrets
+kaggle*.json
+.env
+
+# Office lock files
+~$*

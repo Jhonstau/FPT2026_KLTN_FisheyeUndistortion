@@ -1,0 +1,67 @@
+{
+  "best_epoch": 40,
+  "selected_on": "grid_px",
+  "best_val": 4.66176176071167,
+  "test_norm_loss": 0.21528707444667816,
+  "test_grid_px": 4.439974308013916,
+  "test_grid_px_median": 3.7849063873291016,
+  "test_per_param": {
+    "k1": {
+      "mae": 0.008470852859318256,
+      "rmse": 0.009815733879804611
+    },
+    "k2": {
+      "mae": 0.014970676973462105,
+      "rmse": 0.01869817264378071
+    },
+    "k3": {
+      "mae": 0.004626528825610876,
+      "rmse": 0.005555047187954187
+    },
+    "k4": {
+      "mae": 0.0006699739024043083,
+      "rmse": 0.0007916798931546509
+    },
+    "fx": {
+      "mae": 8.210787773132324,
+      "rmse": 10.529728889465332
+    },
+    "fy": {
+      "mae": 8.209657669067383,
+      "rmse": 10.529583930969238
+    },
+    "cx": {
+      "mae": 1.13146643343498e-05,
+      "rmse": 1.8914788597612642e-05
+    },
+    "cy": {
+      "mae": 2.5292805730714463e-05,
+      "rmse": 3.35637632815633e-05
+    }
+  },
+  "fps": {
+    "model_ms": 12.91,
+    "model_fps": 77.4,
+    "remap_ms": 1.431,
+    "remap_fps": 698.9,
+    "video_per_frame_fps (maps precomputed)": 698.9,
+    "predict_every_frame_fps": 69.7
+  },
+  "config": {
+    "variant": "21m_curv_v3D",
+    "model_name": "tiny_vit_21m_224.dist_in22k_ft_in1k",
+    "img_size": 224,
+    "batch": 64,
+    "epochs": 50,
+    "lr": 0.0001,
+    "wd": 0.05,
+    "warmup_epochs": 2,
+    "patience": 50,
+    "num_workers": 2,
+    "seed": 42,
+    "loss": "curv",
+    "lr_head": null,
+    "data_subdir": "D",
+    "time_budget_h": 11.0
+  }
+}

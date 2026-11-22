@@ -1,0 +1,11 @@
+{
+  "epochs_done": 60,
+  "epochs_planned": 60,
+  "test": {
+    "metrics/precision(B)": 0.7703008425430178,
+    "metrics/recall(B)": 0.5490556945518887,
+    "metrics/mAP50(B)": 0.6302725310955044,
+    "metrics/mAP50-95(B)": 0.39120685929803073,
+    "fitness": 0.39120685929803073
+  }
+}

@@ -1,0 +1,298 @@
+[{"stream_name":"stderr","time":7.86442906,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.864473556,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.864478633,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.864481377,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.512997193,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.513047374,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.513053309,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.513057727,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":36.920430901,"data":"\u001b[31mERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\r\n"}
+,{"stream_name":"stdout","time":36.920469675,"data":"google-adk 2.7.1 requires opentelemetry-api\u003c=1.42.1,\u003e=1.39, but you have opentelemetry-api 1.45.2 which is incompatible.\r\n"}
+,{"stream_name":"stdout","time":36.92047534,"data":"google-adk 2.7.1 requires opentelemetry-sdk\u003c=1.42.1,\u003e=1.39, but you have opentelemetry-sdk 1.45.2 which is incompatible.\u001b[0m\u001b[31m\r\n"}
+,{"stream_name":"stdout","time":54.336659513,"data":"\u001b[0mdevice: cuda | GPUs: 2 | timm: 1.0.30\n"}
+,{"stream_name":"stdout","time":54.336715384,"data":"GPU: Tesla T4 | sm_75 | torch 2.11.0+cu128 | cuda 12.8\n"}
+,{"stream_name":"stdout","time":54.336723304,"data":"wandb disabled — add a Kaggle Secret 'WANDB_API_KEY' (Add-ons -\u003e Secrets) to enable.\n"}
+,{"stream_name":"stdout","time":54.870535941,"data":"INPUT_DIR = /kaggle/input/fisheye-v3-dataset-d/D\n"}
+,{"stream_name":"stdout","time":54.870572872,"data":"contents: ['labels_test.csv', 'labels_train.csv', 'labels_val.csv', 'norm_stats.json', 'test.zip', 'train.zip', 'val.zip']\n"}
+,{"stream_name":"stdout","time":54.87058229,"data":"extracting train.zip ...\n"}
+,{"stream_name":"stdout","time":100.445046757,"data":"extracting val.zip ...\n"}
+,{"stream_name":"stdout","time":104.986850158,"data":"extracting test.zip ...\n"}
+,{"stream_name":"stdout","time":110.255750497,"data":"train: 60946 rows @ /kaggle/temp/train/train\n"}
+,{"stream_name":"stdout","time":110.255781397,"data":"val: 4574 rows @ /kaggle/temp/val/val\n"}
+,{"stream_name":"stdout","time":110.255787681,"data":"test: 4480 rows @ /kaggle/temp/test/test\n"}
+,{"stream_name":"stdout","time":110.255793442,"data":"  [RAM after data setup] avail 31.2GB / 33.7GB (7% used)\n"}
+,{"stream_name":"stdout","time":110.394151727,"data":"label mean: [-3.0000e-03 -3.4000e-02  1.0000e-02 -0.0000e+00  2.1065e+02  2.1065e+02\n"}
+,{"stream_name":"stdout","time":110.394184227,"data":"  3.2000e+02  3.2000e+02]\n"}
+,{"stream_name":"stdout","time":110.394190209,"data":"label std : [1.0000e-02 2.6000e-02 6.0000e-03 1.0000e-03 2.5622e+01 2.5622e+01\n"}
+,{"stream_name":"stdout","time":110.394195012,"data":" 1.0000e+00 1.0000e+00]\n"}
+,{"stream_name":"stdout","time":110.595090036,"data":"input: (3, 224, 224) | width: 1.5\n"}
+,{"stream_name":"stdout","time":110.595119378,"data":"params: 0.286M  (int8 weights ~0.29 MB)\n"}
+,{"stream_name":"stdout","time":110.773873994,"data":"training on a single GPU: Tesla T4\n"}
+,{"stream_name":"stdout","time":111.290509599,"data":"batches: 952 72 70\n"}
+,{"stream_name":"stdout","time":111.343715629,"data":"loss: huber | checkpoint chosen on val norm_loss\n"}
+,{"stream_name":"stdout","time":126.136574748,"data":"  [RAM e1 b0/952] avail 30.2GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":182.041745719,"data":"  [RAM e1 b150/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":239.136752839,"data":"  [RAM e1 b300/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":295.393774494,"data":"  [RAM e1 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":350.775859756,"data":"  [RAM e1 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":406.500337243,"data":"  [RAM e1 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":461.202844834,"data":"  [RAM e1 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":497.760645519,"data":"[01/60] train=0.3207 val_norm=0.3158 | MAE px 10.86 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:16.912 fy:16.890 cx:0.053 cy:0.071 (386s)\n"}
+,{"stream_name":"stdout","time":497.760710001,"data":"  [RAM end e1] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":497.787593806,"data":"   -\u003e saved best.pt (val_norm=0.3158)\n"}
+,{"stream_name":"stdout","time":498.708529031,"data":"  [RAM e2 b0/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":554.17780683,"data":"  [RAM e2 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":609.937622466,"data":"  [RAM e2 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":664.852618275,"data":"  [RAM e2 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":718.191327661,"data":"  [RAM e2 b600/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":771.582840282,"data":"  [RAM e2 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":824.783854063,"data":"  [RAM e2 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":857.906388066,"data":"[02/60] train=0.3098 val_norm=0.3384 | MAE px 13.80 | k1:0.009 k2:0.023 k3:0.005 k4:0.001 fx:19.710 fy:19.549 cx:0.035 cy:0.034 (360s)\n"}
+,{"stream_name":"stdout","time":857.906443829,"data":"  [RAM end e2] avail 30.8GB / 33.7GB (8% used)\n"}
+,{"stream_name":"stdout","time":858.724873078,"data":"  [RAM e3 b0/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":915.263253565,"data":"  [RAM e3 b150/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":968.881849235,"data":"  [RAM e3 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1022.02327009,"data":"  [RAM e3 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1075.327405302,"data":"  [RAM e3 b600/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1128.245214334,"data":"  [RAM e3 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1181.859251101,"data":"  [RAM e3 b900/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1215.796990183,"data":"[03/60] train=0.3055 val_norm=0.3141 | MAE px 12.14 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:17.372 fy:17.320 cx:0.007 cy:0.012 (358s)\n"}
+,{"stream_name":"stdout","time":1215.797019466,"data":"  [RAM end e3] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1215.805029929,"data":"   -\u003e saved best.pt (val_norm=0.3141)\n"}
+,{"stream_name":"stdout","time":1216.705749857,"data":"  [RAM e4 b0/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1270.6318889,"data":"  [RAM e4 b150/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":1324.249864376,"data":"  [RAM e4 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1380.081272551,"data":"  [RAM e4 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1436.473363087,"data":"  [RAM e4 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1492.255566356,"data":"  [RAM e4 b750/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":1547.821595056,"data":"  [RAM e4 b900/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1582.341280033,"data":"[04/60] train=0.3000 val_norm=0.3114 | MAE px 9.99 | k1:0.009 k2:0.023 k3:0.005 k4:0.001 fx:16.422 fy:16.437 cx:0.003 cy:0.005 (366s)\n"}
+,{"stream_name":"stdout","time":1582.341312513,"data":"  [RAM end e4] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1582.348704896,"data":"   -\u003e saved best.pt (val_norm=0.3114)\n"}
+,{"stream_name":"stdout","time":1583.249019219,"data":"  [RAM e5 b0/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":1638.068480149,"data":"  [RAM e5 b150/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":1692.025386475,"data":"  [RAM e5 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1746.946016641,"data":"  [RAM e5 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1802.950579399,"data":"  [RAM e5 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1858.454821317,"data":"  [RAM e5 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1912.783479105,"data":"  [RAM e5 b900/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":1947.442410164,"data":"[05/60] train=0.2968 val_norm=0.3008 | MAE px 9.60 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:16.001 fy:15.997 cx:0.002 cy:0.003 (365s)\n"}
+,{"stream_name":"stdout","time":1947.442442133,"data":"  [RAM end e5] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":1947.449924094,"data":"   -\u003e saved best.pt (val_norm=0.3008)\n"}
+,{"stream_name":"stdout","time":1948.365403919,"data":"  [RAM e6 b0/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":2003.425765869,"data":"  [RAM e6 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2057.451870372,"data":"  [RAM e6 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2111.410775133,"data":"  [RAM e6 b450/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":2165.81605367,"data":"  [RAM e6 b600/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2218.976744085,"data":"  [RAM e6 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2273.239771206,"data":"  [RAM e6 b900/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2307.137182935,"data":"[06/60] train=0.2951 val_norm=0.3024 | MAE px 9.89 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:16.181 fy:16.179 cx:0.001 cy:0.002 (359s)\n"}
+,{"stream_name":"stdout","time":2307.137221812,"data":"  [RAM end e6] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2308.058692891,"data":"  [RAM e7 b0/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":2362.218661589,"data":"  [RAM e7 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2415.913217973,"data":"  [RAM e7 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2470.218195703,"data":"  [RAM e7 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2523.92710679,"data":"  [RAM e7 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2577.374880519,"data":"  [RAM e7 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2631.708766474,"data":"  [RAM e7 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2665.834851242,"data":"[07/60] train=0.2935 val_norm=0.3012 | MAE px 10.29 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.878 fy:15.871 cx:0.001 cy:0.003 (358s)\n"}
+,{"stream_name":"stdout","time":2665.834886336,"data":"  [RAM end e7] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2666.657908614,"data":"  [RAM e8 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2720.181532968,"data":"  [RAM e8 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2773.137611576,"data":"  [RAM e8 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2827.074098573,"data":"  [RAM e8 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2881.747922255,"data":"  [RAM e8 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2936.788044428,"data":"  [RAM e8 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":2991.039775191,"data":"  [RAM e8 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3024.712498599,"data":"[08/60] train=0.2923 val_norm=0.3025 | MAE px 10.65 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.774 fy:15.772 cx:0.001 cy:0.001 (359s)\n"}
+,{"stream_name":"stdout","time":3024.712533621,"data":"  [RAM end e8] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3025.589928957,"data":"  [RAM e9 b0/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3078.635496199,"data":"  [RAM e9 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3131.666811514,"data":"  [RAM e9 b300/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3184.894210137,"data":"  [RAM e9 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3237.761077755,"data":"  [RAM e9 b600/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3290.777382694,"data":"  [RAM e9 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3344.282963108,"data":"  [RAM e9 b900/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3377.911910037,"data":"[09/60] train=0.2908 val_norm=0.3016 | MAE px 10.07 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.929 fy:15.929 cx:0.000 cy:0.001 (353s)\n"}
+,{"stream_name":"stdout","time":3377.911943161,"data":"  [RAM end e9] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3378.77198682,"data":"  [RAM e10 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3431.781273735,"data":"  [RAM e10 b150/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3484.840539921,"data":"  [RAM e10 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3537.943052079,"data":"  [RAM e10 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3590.835828933,"data":"  [RAM e10 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3643.992521115,"data":"  [RAM e10 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3696.431884911,"data":"  [RAM e10 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3730.362396185,"data":"[10/60] train=0.2894 val_norm=0.3342 | MAE px 16.44 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:19.798 fy:19.794 cx:0.000 cy:0.001 (352s)\n"}
+,{"stream_name":"stdout","time":3730.362438705,"data":"  [RAM end e10] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3731.30976027,"data":"  [RAM e11 b0/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":3784.301252137,"data":"  [RAM e11 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3837.175201544,"data":"  [RAM e11 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3890.626039339,"data":"  [RAM e11 b450/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3943.574542344,"data":"  [RAM e11 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":3996.557811176,"data":"  [RAM e11 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4049.556358959,"data":"  [RAM e11 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4083.485468078,"data":"[11/60] train=0.2872 val_norm=0.2997 | MAE px 9.37 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.643 fy:15.638 cx:0.000 cy:0.001 (353s)\n"}
+,{"stream_name":"stdout","time":4083.485507497,"data":"  [RAM end e11] avail 30.8GB / 33.7GB (8% used)\n"}
+,{"stream_name":"stdout","time":4083.491472341,"data":"   -\u003e saved best.pt (val_norm=0.2997)\n"}
+,{"stream_name":"stdout","time":4084.381828341,"data":"  [RAM e12 b0/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4137.455421014,"data":"  [RAM e12 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4190.318548648,"data":"  [RAM e12 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4243.422201151,"data":"  [RAM e12 b450/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4296.053293299,"data":"  [RAM e12 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4349.499773354,"data":"  [RAM e12 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4402.409214546,"data":"  [RAM e12 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4436.571717753,"data":"[12/60] train=0.2853 val_norm=0.2977 | MAE px 9.43 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.585 fy:15.585 cx:0.001 cy:0.001 (353s)\n"}
+,{"stream_name":"stdout","time":4436.57175111,"data":"  [RAM end e12] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4436.576894776,"data":"   -\u003e saved best.pt (val_norm=0.2977)\n"}
+,{"stream_name":"stdout","time":4437.408855922,"data":"  [RAM e13 b0/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4490.634423815,"data":"  [RAM e13 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4543.848312651,"data":"  [RAM e13 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4597.537269558,"data":"  [RAM e13 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4650.833343081,"data":"  [RAM e13 b600/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4704.181768957,"data":"  [RAM e13 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4757.617658141,"data":"  [RAM e13 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4791.527809607,"data":"[13/60] train=0.2829 val_norm=0.3073 | MAE px 9.44 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:16.018 fy:16.007 cx:0.000 cy:0.001 (355s)\n"}
+,{"stream_name":"stdout","time":4791.527849471,"data":"  [RAM end e13] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4792.353015262,"data":"  [RAM e14 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4845.865264121,"data":"  [RAM e14 b150/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4898.580204859,"data":"  [RAM e14 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":4951.843302231,"data":"  [RAM e14 b450/952] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5005.650693472,"data":"  [RAM e14 b600/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5059.765587422,"data":"  [RAM e14 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5113.821402864,"data":"  [RAM e14 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5148.379389333,"data":"[14/60] train=0.2798 val_norm=0.3016 | MAE px 9.54 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.721 fy:15.719 cx:0.001 cy:0.001 (357s)\n"}
+,{"stream_name":"stdout","time":5148.379422677,"data":"  [RAM end e14] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5149.301679116,"data":"  [RAM e15 b0/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":5203.267989233,"data":"  [RAM e15 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5256.766734378,"data":"  [RAM e15 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5310.278089863,"data":"  [RAM e15 b450/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":5363.619884666,"data":"  [RAM e15 b600/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":5416.345442127,"data":"  [RAM e15 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5469.865788088,"data":"  [RAM e15 b900/952] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":5504.09598142,"data":"[15/60] train=0.2767 val_norm=0.3098 | MAE px 10.63 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:16.527 fy:16.522 cx:0.000 cy:0.001 (355s)\n"}
+,{"stream_name":"stdout","time":5504.096007961,"data":"  [RAM end e15] avail 30.5GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":5504.986050182,"data":"  [RAM e16 b0/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":5557.914216839,"data":"  [RAM e16 b150/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5611.02113243,"data":"  [RAM e16 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5664.38065569,"data":"  [RAM e16 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5717.656933281,"data":"  [RAM e16 b600/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5771.42964423,"data":"  [RAM e16 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5825.982499095,"data":"  [RAM e16 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5861.191406001,"data":"[16/60] train=0.2739 val_norm=0.3042 | MAE px 10.06 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.820 fy:15.821 cx:0.001 cy:0.000 (357s)\n"}
+,{"stream_name":"stdout","time":5861.191436892,"data":"  [RAM end e16] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5862.049596027,"data":"  [RAM e17 b0/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5916.067588169,"data":"  [RAM e17 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":5969.009107062,"data":"  [RAM e17 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6022.307874796,"data":"  [RAM e17 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6077.095686542,"data":"  [RAM e17 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6130.519613448,"data":"  [RAM e17 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6185.220933172,"data":"  [RAM e17 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6219.699303218,"data":"[17/60] train=0.2705 val_norm=0.3049 | MAE px 9.49 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.811 fy:15.811 cx:0.001 cy:0.000 (358s)\n"}
+,{"stream_name":"stdout","time":6219.699345577,"data":"  [RAM end e17] avail 30.8GB / 33.7GB (8% used)\n"}
+,{"stream_name":"stdout","time":6220.565075223,"data":"  [RAM e18 b0/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6274.602867589,"data":"  [RAM e18 b150/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6327.846829909,"data":"  [RAM e18 b300/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6381.949911204,"data":"  [RAM e18 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6434.782298435,"data":"  [RAM e18 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6488.522658096,"data":"  [RAM e18 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6542.934074897,"data":"  [RAM e18 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6579.254280273,"data":"[18/60] train=0.2666 val_norm=0.3077 | MAE px 9.80 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.807 fy:15.807 cx:0.003 cy:0.001 (359s)\n"}
+,{"stream_name":"stdout","time":6579.254314692,"data":"  [RAM end e18] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6580.1231385,"data":"  [RAM e19 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6634.158431553,"data":"  [RAM e19 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6687.102835326,"data":"  [RAM e19 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6740.720699927,"data":"  [RAM e19 b450/952] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6794.032080187,"data":"  [RAM e19 b600/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6847.113314579,"data":"  [RAM e19 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6899.828173444,"data":"  [RAM e19 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6933.876710641,"data":"[19/60] train=0.2632 val_norm=0.3060 | MAE px 9.63 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.782 fy:15.781 cx:0.002 cy:0.001 (354s)\n"}
+,{"stream_name":"stdout","time":6933.876739301,"data":"  [RAM end e19] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6934.735988191,"data":"  [RAM e20 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":6987.389085895,"data":"  [RAM e20 b150/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7040.47732951,"data":"  [RAM e20 b300/952] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7093.61704511,"data":"  [RAM e20 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7146.54127087,"data":"  [RAM e20 b600/952] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7199.488022023,"data":"  [RAM e20 b750/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7253.303943071,"data":"  [RAM e20 b900/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7287.026832928,"data":"[20/60] train=0.2593 val_norm=0.3075 | MAE px 9.39 | k1:0.008 k2:0.023 k3:0.005 k4:0.001 fx:15.776 fy:15.779 cx:0.004 cy:0.003 (353s)\n"}
+,{"stream_name":"stdout","time":7287.026866246,"data":"  [RAM end e20] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7287.947231653,"data":"  [RAM e21 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7341.141987267,"data":"  [RAM e21 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7394.47732077,"data":"  [RAM e21 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7447.822806212,"data":"  [RAM e21 b450/952] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7501.459357883,"data":"  [RAM e21 b600/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7554.233623751,"data":"  [RAM e21 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7608.065733825,"data":"  [RAM e21 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7642.570685633,"data":"[21/60] train=0.2560 val_norm=0.3111 | MAE px 9.37 | k1:0.008 k2:0.024 k3:0.005 k4:0.001 fx:15.970 fy:15.971 cx:0.001 cy:0.002 (355s)\n"}
+,{"stream_name":"stdout","time":7642.570720363,"data":"  [RAM end e21] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7643.432796879,"data":"  [RAM e22 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7697.757232004,"data":"  [RAM e22 b150/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7750.889797444,"data":"  [RAM e22 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7804.121127816,"data":"  [RAM e22 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7858.944182911,"data":"  [RAM e22 b600/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7913.744057409,"data":"  [RAM e22 b750/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":7967.348549755,"data":"  [RAM e22 b900/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8001.353555326,"data":"[22/60] train=0.2526 val_norm=0.3136 | MAE px 9.26 | k1:0.009 k2:0.024 k3:0.005 k4:0.001 fx:15.961 fy:15.960 cx:0.001 cy:0.004 (358s)\n"}
+,{"stream_name":"stdout","time":8001.353585151,"data":"  [RAM end e22] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8002.212757205,"data":"  [RAM e23 b0/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8056.68638331,"data":"  [RAM e23 b150/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8110.549274482,"data":"  [RAM e23 b300/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8164.130924505,"data":"  [RAM e23 b450/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8217.8836614,"data":"  [RAM e23 b600/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8271.287382147,"data":"  [RAM e23 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8324.668428947,"data":"  [RAM e23 b900/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8359.471946127,"data":"[23/60] train=0.2481 val_norm=0.3149 | MAE px 9.34 | k1:0.009 k2:0.024 k3:0.005 k4:0.001 fx:16.058 fy:16.059 cx:0.001 cy:0.002 (358s)\n"}
+,{"stream_name":"stdout","time":8359.471982737,"data":"  [RAM end e23] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8360.325365896,"data":"  [RAM e24 b0/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8414.032458612,"data":"  [RAM e24 b150/952] avail 30.5GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8468.153092598,"data":"  [RAM e24 b300/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8521.857153392,"data":"  [RAM e24 b450/952] avail 30.6GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8575.566012782,"data":"  [RAM e24 b600/952] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":8628.742742994,"data":"  [RAM e24 b750/952] avail 30.7GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8682.114739143,"data":"  [RAM e24 b900/952] avail 30.8GB / 33.7GB (9% used)\n"}
+,{"stream_name":"stdout","time":8716.761178108,"data":"[24/60] train=0.2451 val_norm=0.3122 | MAE px 9.35 | k1:0.009 k2:0.024 k3:0.005 k4:0.001 fx:15.850 fy:15.849 cx:0.002 cy:0.003 (357s)\n"}
+,{"stream_name":"stdout","time":8716.761212157,"data":"  [RAM end e24] avail 30.4GB / 33.7GB (10% used)\n"}
+,{"stream_name":"stdout","time":8716.762135637,"data":"   early stop @ epoch 24\n"}
+,{"stream_name":"stdout","time":8716.762149569,"data":"best epoch: 12 best val_norm: 0.2977\n"}
+,{"stream_name":"stdout","time":8732.080462471,"data":"TEST norm_loss = 0.2940 | grid pixel error mean 9.16 px, median 8.38 px\n"}
+,{"stream_name":"stdout","time":8732.080490639,"data":"\n"}
+,{"stream_name":"stdout","time":8732.08049627,"data":"param |        MAE |       RMSE\n"}
+,{"stream_name":"stdout","time":8732.080501228,"data":"--------------------------------\n"}
+,{"stream_name":"stdout","time":8732.080506008,"data":"  k1 |     0.0085 |     0.0098\n"}
+,{"stream_name":"stdout","time":8732.080511103,"data":"  k2 |     0.0225 |     0.0264\n"}
+,{"stream_name":"stdout","time":8732.080516061,"data":"  k3 |     0.0050 |     0.0058\n"}
+,{"stream_name":"stdout","time":8732.080520334,"data":"  k4 |     0.0007 |     0.0008\n"}
+,{"stream_name":"stdout","time":8732.080524684,"data":"  fx |    15.1904 |    18.6675\n"}
+,{"stream_name":"stdout","time":8732.080528793,"data":"  fy |    15.1906 |    18.6689\n"}
+,{"stream_name":"stdout","time":8732.080532738,"data":"  cx |     0.0009 |     0.0010\n"}
+,{"stream_name":"stdout","time":8732.080536823,"data":"  cy |     0.0005 |     0.0006\n"}
+,{"stream_name":"stdout","time":8732.080540869,"data":"\n"}
+,{"stream_name":"stdout","time":8732.080544886,"data":"saved predictions.csv\n"}
+,{"stream_name":"stdout","time":8739.591470087,"data":"{\n"}
+,{"stream_name":"stdout","time":8739.591505718,"data":"  \"model_ms\": 2.12,\n"}
+,{"stream_name":"stdout","time":8739.59151212,"data":"  \"model_fps\": 471.4,\n"}
+,{"stream_name":"stdout","time":8739.59151684,"data":"  \"remap_ms\": 1.359,\n"}
+,{"stream_name":"stdout","time":8739.591521675,"data":"  \"remap_fps\": 735.8,\n"}
+,{"stream_name":"stdout","time":8739.591526439,"data":"  \"video_per_frame_fps (maps precomputed)\": 735.8,\n"}
+,{"stream_name":"stdout","time":8739.59153144,"data":"  \"predict_every_frame_fps\": 287.3\n"}
+,{"stream_name":"stdout","time":8739.591536749,"data":"}\n"}
+,{"stream_name":"stdout","time":8739.591541027,"data":"\n"}
+,{"stream_name":"stdout","time":8739.591545684,"data":"Video path: predict once -\u003e reuse maps -\u003e only remap per frame =\u003e ~736 FPS (model is the bottleneck if predicting per-frame).\n"}
+,{"stream_name":"stdout","time":8739.734527208,"data":"artifacts in /kaggle/working:\n"}
+,{"stream_name":"stdout","time":8739.734555219,"data":"  best.pt                        OK\n"}
+,{"stream_name":"stdout","time":8739.734561219,"data":"  predictions.csv                OK\n"}
+,{"stream_name":"stdout","time":8739.734565724,"data":"  pred_vs_true.png               OK\n"}
+,{"stream_name":"stdout","time":8739.7345705,"data":"  undistort_samples.png          OK\n"}
+,{"stream_name":"stdout","time":8739.734574963,"data":"  metrics.json                   OK\n"}
+,{"stream_name":"stderr","time":8745.838307299,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":8745.838347406,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":8746.000716762,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":8746.000756064,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":8746.807129944,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":8746.963151579,"data":"[NbConvertApp] Writing 3226063 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":8749.383057895,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":8750.063752072,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":8750.063775652,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":8750.064167199,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":8750.065086041,"data":"[NbConvertApp] Writing 454889 bytes to __results__.html\n"}
+]

@@ -1,0 +1,17 @@
+# GPU override: CUDA build of PyTorch and access to the NVIDIA GPU.
+# Needs the NVIDIA driver on the host (Windows: Docker Desktop with the WSL 2 backend; Linux: NVIDIA Container Toolkit).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+
+services:
+  dashboard:
+    build:
+      args:
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cu130
+    image: ${DASHBOARD_IMAGE:-fisheye-adas-dashboard:gpu}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

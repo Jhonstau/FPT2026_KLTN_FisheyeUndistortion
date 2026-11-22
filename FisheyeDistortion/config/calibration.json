@@ -1,0 +1,15 @@
+{
+  "source_video": "Context/Video/1782194032293_8323577954728825393_g3150589993226874891.mp4",
+  "method": "manual sweep (human-in-the-loop), cv2.fisheye",
+  "model": "cv2.fisheye (Kannala-Brandt)",
+  "resolution": [720, 720],
+  "fx": 250.0,
+  "fy": 250.0,
+  "cx": 360.0,
+  "cy": 360.0,
+  "k1": -0.04,
+  "k2": 0.0,
+  "k3": 0.0,
+  "k4": 0.0,
+  "note": "Calibration for the real test camera, found by visually sweeping fx/k1 until straight lines are straight. Reuse for any clip from this camera. fx is the main knob; k1 only fine-tunes."
+}

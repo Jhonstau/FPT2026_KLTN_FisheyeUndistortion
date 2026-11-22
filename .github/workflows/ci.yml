@@ -1,0 +1,51 @@
+# Continuous integration (thesis checklist 2.1, CI part): lint + unit and API tests on every push / pull request.
+# The model-inference tests (tests/test_inference.py, marker "slow") need the checkpoints, which are not in git,
+# so they skip here and run on a machine that has them:  .venv/Scripts/python.exe -m pytest
+# CD (build the Docker image, push it to ghcr.io, smoke-test, optional deploy) runs afterwards: .github/workflows/cd.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ruff (syntax errors, undefined names)
+        run: |
+          pip install ruff==0.17.4
+          ruff check Pipeline tests FisheyeDistortion/scripts LaneDetection/model
+
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU PyTorch and test dependencies
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install numpy pandas opencv-python-headless flask psutil pytest
+      - name: Unit and API tests
+        run: pytest -m "not slow" -v --junitxml=test-report.xml
+      - name: Upload the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: test-report.xml

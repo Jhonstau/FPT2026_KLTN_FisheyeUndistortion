@@ -1,0 +1,41 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.2, pytest-9.2.0, pluggy-1.7.0 -- D:\Code Stuffs\FPT2026_KLTN\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Code Stuffs\FPT2026_KLTN
+configfile: pytest.ini
+testpaths: tests
+plugins: locust-2.47.0, anyio-4.13.0
+collecting ... collected 29 items
+
+tests/test_api.py::test_index_and_health PASSED                          [  3%]
+tests/test_api.py::test_control_changes_only_known_keys PASSED           [  6%]
+tests/test_api.py::test_open_validates_input PASSED                      [ 10%]
+tests/test_api.py::test_upload_accepts_video_and_image_rejects_other PASSED [ 13%]
+tests/test_api.py::test_feedback_history_roundtrip PASSED                [ 17%]
+tests/test_api.py::test_metrics_endpoint PASSED                          [ 20%]
+tests/test_api.py::test_api_docs_cover_every_route PASSED                [ 24%]
+tests/test_extras.py::test_feedback_add_update_delete PASSED             [ 27%]
+tests/test_extras.py::test_feedback_rejects_bad_rating PASSED            [ 31%]
+tests/test_extras.py::test_clean_truth_drops_invalid_values PASSED       [ 34%]
+tests/test_extras.py::test_prometheus_text_format PASSED                 [ 37%]
+tests/test_extras.py::test_cpu_sampler_reads_across_threads PASSED       [ 41%]
+tests/test_inference.py::test_predict_output_structure PASSED            [ 44%]
+tests/test_inference.py::test_lane_model_is_resnet18_with_report_threshold PASSED [ 48%]
+tests/test_inference.py::test_street_frame_finds_lanes PASSED            [ 51%]
+tests/test_inference.py::test_fp16_matches_fp32 PASSED                   [ 55%]
+tests/test_inference.py::test_undistorter_identity_shape PASSED          [ 58%]
+tests/test_lens_curve.py::test_least_squares_layer_recovers_a_kannala_brandt_lens PASSED [ 62%]
+tests/test_lens_curve.py::test_model_output_is_monotone_and_has_right_shape PASSED [ 65%]
+tests/test_lens_curve.py::test_polar_unwrap_shape PASSED                 [ 68%]
+tests/test_lens_curve.py::test_parameter_count_matches_the_report PASSED [ 72%]
+tests/test_risk_assessment.py::test_empty_road_is_safe PASSED            [ 75%]
+tests/test_risk_assessment.py::test_no_lanes_no_objects_is_safe PASSED   [ 79%]
+tests/test_risk_assessment.py::test_fast_approaching_vehicle_in_path_gives_danger PASSED [ 82%]
+tests/test_risk_assessment.py::test_static_vehicle_is_not_a_collision_threat PASSED [ 86%]
+tests/test_risk_assessment.py::test_vehicle_two_lanes_away_is_ignored PASSED [ 89%]
+tests/test_risk_assessment.py::test_drift_across_the_line_gives_caution PASSED [ 93%]
+tests/test_risk_assessment.py::test_turn_signal_is_accepted[LEFT] PASSED [ 96%]
+tests/test_risk_assessment.py::test_turn_signal_is_accepted[RIGHT] PASSED [100%]
+
+- generated xml file: D:\Code Stuffs\FPT2026_KLTN\docs\evidence\test-report.xml -
+============================= 29 passed in 27.49s =============================

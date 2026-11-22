@@ -1,0 +1,1015 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Fisheye ADAS dashboard API",
+  "version": "1.0.0",
+  "description": "HTTP API of the fisheye driving-assistance dashboard (Pipeline/dashboard.py): open a source, change the controls, read live statistics and video, save frames with feedback, compare models and scrape monitoring metrics."
+ },
+ "servers": [
+  {
+   "url": "/"
+  }
+ ],
+ "tags": [
+  {
+   "name": "Live"
+  },
+  {
+   "name": "Saved frames"
+  },
+  {
+   "name": "Model comparison"
+  },
+  {
+   "name": "Downloads"
+  },
+  {
+   "name": "Monitoring"
+  }
+ ],
+ "paths": {
+  "/api/health": {
+   "get": {
+    "tags": [
+     "Monitoring"
+    ],
+    "summary": "Health check",
+    "description": "200 when the engine is ready (idle, running, paused or ended); 503 while the models load or after an error, for example a missing checkpoint.",
+    "responses": {
+     "200": {
+      "description": "Ready",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Loading or error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/metrics": {
+   "get": {
+    "tags": [
+     "Monitoring"
+    ],
+    "summary": "Prometheus metrics",
+    "description": "Processing rate, stage latency, detections, warnings, HTTP request counts and durations, CPU, RAM and GPU use, in the Prometheus text format.",
+    "responses": {
+     "200": {
+      "description": "Prometheus text format 0.0.4",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/state": {
+   "get": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Engine snapshot",
+    "description": "Status, source, lens estimate, controls, live and per-setting statistics, chart data. The page polls it every 250 ms; the server caches it for 100 ms.",
+    "responses": {
+     "200": {
+      "description": "Snapshot",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/open": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Open a source",
+    "description": "Opens a video file, a camera, a stream URL (RTSP or HTTP) or the sample video. The lens is estimated first, then processing starts.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "kind"
+        ],
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "sample",
+           "file",
+           "camera",
+           "url"
+          ]
+         },
+         "spec": {
+          "type": "string",
+          "description": "File path, camera index or stream URL (ignored for sample)",
+          "example": "rtsp://user:password@192.168.1.87:554/h264/ch1/sub/av_stream"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/upload": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Upload a video or image and open it",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "file"
+        ],
+        "properties": {
+         "file": {
+          "type": "string",
+          "format": "binary"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Uploaded",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "path": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "video",
+            "image"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/control": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Change controls while the video plays",
+    "description": "Only the keys sent are changed; unknown keys and invalid values are ignored. Each change starts a new row in the change register.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Controls"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Changed keys",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "changed": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/seek": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Jump to a time in a video file",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "t"
+        ],
+        "properties": {
+         "t": {
+          "type": "number",
+          "description": "seconds"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recalibrate": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Estimate the lens again on the current source",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reset_stats": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Clear the statistics",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/record": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Start or stop recording the annotated video",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "on"
+        ],
+        "properties": {
+         "on": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/stream/{view}": {
+   "get": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Live annotated video (MJPEG)",
+    "description": "multipart/x-mixed-replace stream of JPEG frames; use it as the src of an img element.",
+    "parameters": [
+     {
+      "name": "view",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "source",
+        "fisheye",
+        "undistorted"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "MJPEG stream",
+      "content": {
+       "multipart/x-mixed-replace": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown view"
+     }
+    }
+   }
+  },
+  "/api/feedback": {
+   "post": {
+    "tags": [
+     "Saved frames"
+    ],
+    "summary": "Save the current frame with a rating, note and corrected ground truth",
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "view": {
+          "type": "string",
+          "enum": [
+           "fisheye",
+           "undistorted"
+          ],
+          "description": "Which annotated frame to save (every frame on screen when omitted)"
+         },
+         "rating": {
+          "type": "string",
+          "enum": [
+           "up",
+           "down"
+          ],
+          "nullable": true
+         },
+         "note": {
+          "type": "string"
+         },
+         "truth": {
+          "$ref": "#/components/schemas/Truth"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "entry": {
+           "$ref": "#/components/schemas/Entry"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/history": {
+   "get": {
+    "tags": [
+     "Saved frames"
+    ],
+    "summary": "List saved frames and their summary",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 200
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Entries",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "entries": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Entry"
+           }
+          },
+          "summary": {
+           "type": "object",
+           "additionalProperties": true
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/history/{id}": {
+   "post": {
+    "tags": [
+     "Saved frames"
+    ],
+    "summary": "Edit the rating, note or ground truth of a saved frame",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rating": {
+          "type": "string",
+          "enum": [
+           "up",
+           "down"
+          ],
+          "nullable": true
+         },
+         "note": {
+          "type": "string"
+         },
+         "truth": {
+          "$ref": "#/components/schemas/Truth"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Updated",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "entry": {
+           "$ref": "#/components/schemas/Entry"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Saved frames"
+    ],
+    "summary": "Delete a saved frame",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/feedback/img/{name}": {
+   "get": {
+    "tags": [
+     "Saved frames"
+    ],
+    "summary": "Image of a saved frame",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "JPEG",
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found"
+     }
+    }
+   }
+  },
+  "/download/history.json": {
+   "get": {
+    "tags": [
+     "Downloads"
+    ],
+    "summary": "All saved frames as JSON",
+    "responses": {
+     "200": {
+      "description": "JSON file",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Entry"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/download/log.csv": {
+   "get": {
+    "tags": [
+     "Downloads"
+    ],
+    "summary": "Per-frame log of the session",
+    "responses": {
+     "200": {
+      "description": "CSV",
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/download/segments.csv": {
+   "get": {
+    "tags": [
+     "Downloads"
+    ],
+    "summary": "Change register (statistics per setting)",
+    "responses": {
+     "200": {
+      "description": "CSV",
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/download/recording/{name}": {
+   "get": {
+    "tags": [
+     "Downloads"
+    ],
+    "summary": "A recorded video",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "MP4",
+      "content": {
+       "video/mp4": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found"
+     }
+    }
+   }
+  },
+  "/api/comparison": {
+   "get": {
+    "tags": [
+     "Model comparison"
+    ],
+    "summary": "Baselines against the proposed models",
+    "description": "Read from the saved evaluation files: lens estimation (grid error, PSNR, parameters, latency), vehicle detection and lane detection.",
+    "responses": {
+     "200": {
+      "description": "Tables",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "undistortion": {
+           "type": "object",
+           "nullable": true
+          },
+          "detection": {
+           "type": "object",
+           "nullable": true
+          },
+          "lane": {
+           "type": "object",
+           "nullable": true
+          },
+          "classes": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/openapi.json": {
+   "get": {
+    "tags": [
+     "Monitoring"
+    ],
+    "summary": "This API description (OpenAPI 3)",
+    "responses": {
+     "200": {
+      "description": "OpenAPI document",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Ok": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "example": true
+     }
+    }
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "example": false
+     },
+     "error": {
+      "type": "string"
+     }
+    }
+   },
+   "Health": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "loading",
+       "idle",
+       "opening",
+       "calibrating",
+       "running",
+       "ended",
+       "error"
+      ]
+     },
+     "message": {
+      "type": "string"
+     }
+    }
+   },
+   "Controls": {
+    "type": "object",
+    "properties": {
+     "playing": {
+      "type": "boolean"
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "compare",
+       "fisheye",
+       "undistorted"
+      ]
+     },
+     "pacing": {
+      "type": "string",
+      "enum": [
+       "realtime",
+       "every",
+       "max"
+      ]
+     },
+     "speed": {
+      "type": "number"
+     },
+     "crop_top": {
+      "type": "number"
+     },
+     "lane_thresh": {
+      "type": "number"
+     },
+     "conf_scale": {
+      "type": "number"
+     },
+     "warnings": {
+      "type": "boolean"
+     },
+     "turn_signal": {
+      "type": "string",
+      "enum": [
+       "OFF",
+       "LEFT",
+       "RIGHT"
+      ]
+     },
+     "vehicle_w": {
+      "type": "number"
+     },
+     "hud": {
+      "type": "boolean"
+     },
+     "loop": {
+      "type": "boolean"
+     },
+     "lens_model": {
+      "type": "string",
+      "enum": [
+       "polar_run5",
+       "tinyvit21m_run3",
+       "tinyvit5m_run2",
+       "tinycnn224_run4"
+      ]
+     },
+     "calib_samples": {
+      "type": "integer"
+     },
+     "precision": {
+      "type": "string",
+      "enum": [
+       "fp32",
+       "fp16"
+      ]
+     }
+    }
+   },
+   "Truth": {
+    "type": "object",
+    "description": "Corrected ground truth",
+    "properties": {
+     "level": {
+      "type": "string",
+      "enum": [
+       "SAFE",
+       "CAUTION",
+       "DANGER"
+      ]
+     },
+     "lanes": {
+      "type": "integer"
+     },
+     "vehicles": {
+      "type": "integer"
+     }
+    }
+   },
+   "Entry": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "rating": {
+      "type": "string",
+      "nullable": true
+     },
+     "note": {
+      "type": "string"
+     },
+     "truth": {
+      "$ref": "#/components/schemas/Truth"
+     },
+     "images": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

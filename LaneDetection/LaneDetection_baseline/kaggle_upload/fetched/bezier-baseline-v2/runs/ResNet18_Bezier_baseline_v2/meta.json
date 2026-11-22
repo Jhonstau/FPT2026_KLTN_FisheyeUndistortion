@@ -1,0 +1,86 @@
+{
+  "run_name": "ResNet18_Bezier_baseline_v2",
+  "run_dir": "/kaggle/working/runs/ResNet18_Bezier_baseline_v2",
+  "note": "baseline ResNet-18, 30 epoch, AdamW 6e-4 + cosine (Kaggle)",
+  "started": "2026-10-03T06:31:19",
+  "env": {
+    "time": "2026-10-03T06:31:19",
+    "python": "3.12.13",
+    "platform": "Linux-6.18.48+-x86_64-with-glibc2.35",
+    "cpu_count": 4,
+    "torch": "2.10.0+cu128",
+    "cuda_available": true,
+    "cuda": "12.8",
+    "gpu": "Tesla T4",
+    "gpu_mem_gb": 15.6,
+    "ram_gb": 33.7
+  },
+  "cfg": {
+    "split_ratios": [
+      0.98,
+      0.01,
+      0.01
+    ],
+    "epochs": 30,
+    "batch_size": 16,
+    "input_size": [
+      288,
+      800
+    ],
+    "lr": 0.0006,
+    "weight_decay": 0.0001,
+    "warmup_epochs": 3,
+    "grad_clip": 10.0,
+    "train_fraction": 1.0,
+    "amp": true,
+    "seed": 0,
+    "num_workers": 4,
+    "prefetch_factor": 2,
+    "loader_timeout": 300,
+    "thresh": 0.5,
+    "lmw": 9,
+    "eval_every": 2,
+    "bar_every": 10,
+    "log_every_step": 20,
+    "save_every": 5,
+    "budget_hours": 11.189909586509069
+  },
+  "model": {
+    "class": "BezierLaneNet",
+    "params_total": 4250148,
+    "params_trainable": 4250148,
+    "criterion": "HungarianBezierLoss",
+    "optimizer": "AdamW",
+    "device": "cuda",
+    "amp": true
+  },
+  "data": {
+    "steps_per_epoch": 12171,
+    "n_train": 194736,
+    "n_dev": 1988,
+    "n_test": 1987,
+    "train_by_dataset": {
+      "CurveLanes": 117527,
+      "CULane": 70933,
+      "TuSimple": 6276
+    },
+    "dev_by_dataset": {
+      "CurveLanes": 1199,
+      "CULane": 725,
+      "TuSimple": 64
+    },
+    "test_by_dataset": {
+      "CurveLanes": 1199,
+      "CULane": 724,
+      "TuSimple": 64
+    }
+  },
+  "finished": "2026-10-03T14:05:34",
+  "duration_hours": 7.5707,
+  "epochs_done": 30,
+  "summary": {
+    "best_f1": 0.8255984942062232,
+    "epochs": 30,
+    "total_hours": 7.5707
+  }
+}

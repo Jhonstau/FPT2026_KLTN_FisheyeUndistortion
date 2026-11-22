@@ -1,0 +1,42 @@
+[16:19:14] bắt đầu train: 30 epoch × 12171 batch, run_dir = /kaggle/working/runs/ResNet18_Bezier_baseline_v2
+[16:55:35] [  1/30] lr 1.64e-08 | train 0.2029 (curve 0.1211  lbl 0.0931  seg 0.0967) | dev 0.1074 | 36.4 phút 
+[16:55:35]    -> ước tính 30 epoch ≈ 18.2 giờ
+[17:31:20] [  2/30] lr 2.00e-04 | train 0.1009 (curve 0.0528  lbl 0.0260  seg 0.0607) | dev 0.0870 | F1 56.42  TuSi 55.95  CULa 68.79  Curv 50.60 | 35.0 phút 
+[18:06:23] [  3/30] lr 4.00e-04 | train 0.0916 (curve 0.0457  lbl 0.0231  seg 0.0581) | dev 0.0886 | 35.0 phút 
+[18:43:03] [  4/30] lr 6.00e-04 | train 0.0865 (curve 0.0420  lbl 0.0219  seg 0.0563) | dev 0.0847 | F1 58.61  TuSi 47.74  CULa 63.83  Curv 56.67 | 35.9 phút 
+[19:18:47]    -> lưu ckpt/epoch_005.pt (51 MB)
+[19:18:47] [  5/30] lr 5.98e-04 | train 0.0819 (curve 0.0387  lbl 0.0207  seg 0.0548) | dev 0.0796 | 35.7 phút 
+[19:55:50] [  6/30] lr 5.92e-04 | train 0.0791 (curve 0.0368  lbl 0.0200  seg 0.0537) | dev 0.0746 | F1 66.81  TuSi 66.80  CULa 77.36  Curv 61.91 | 36.1 phút 
+[20:32:06] [  7/30] lr 5.82e-04 | train 0.0765 (curve 0.0351  lbl 0.0192  seg 0.0527) | dev 0.0731 | 36.3 phút 
+[21:08:16] [  8/30] lr 5.68e-04 | train 0.0747 (curve 0.0338  lbl 0.0186  seg 0.0521) | dev 0.0728 | F1 70.96  TuSi 71.07  CULa 79.15  Curv 67.12 | 35.4 phút 
+[21:44:00] [  9/30] lr 5.51e-04 | train 0.0735 (curve 0.0329  lbl 0.0181  seg 0.0516) | dev 0.0753 | 35.7 phút 
+[22:19:59]    -> lưu ckpt/epoch_010.pt (51 MB)
+[22:19:59] [ 10/30] lr 5.30e-04 | train 0.0721 (curve 0.0320  lbl 0.0177  seg 0.0511) | dev 0.0695 | F1 74.89  TuSi 83.09  CULa 80.73  Curv 71.74 | 35.2 phút 
+[22:55:57] [ 11/30] lr 5.06e-04 | train 0.0710 (curve 0.0313  lbl 0.0174  seg 0.0506) | dev 0.0695 | 35.8 phút 
+[23:32:01] [ 12/30] lr 4.79e-04 | train 0.0700 (curve 0.0306  lbl 0.0171  seg 0.0503) | dev 0.0682 | F1 75.85  TuSi 76.99  CULa 81.23  Curv 73.25 | 35.3 phút 
+[00:07:08] [ 13/30] lr 4.50e-04 | train 0.0690 (curve 0.0300  lbl 0.0167  seg 0.0498) | dev 0.0668 | 35.1 phút 
+[00:42:47] [ 14/30] lr 4.19e-04 | train 0.0681 (curve 0.0294  lbl 0.0165  seg 0.0494) | dev 0.0702 | F1 77.24  TuSi 75.42  CULa 82.05  Curv 75.00 | 34.9 phút 
+[01:18:03]    -> lưu ckpt/epoch_015.pt (51 MB)
+[01:18:03] [ 15/30] lr 3.86e-04 | train 0.0672 (curve 0.0288  lbl 0.0163  seg 0.0491) | dev 0.0672 | 35.3 phút 
+[01:54:02] [ 16/30] lr 3.52e-04 | train 0.0663 (curve 0.0282  lbl 0.0159  seg 0.0487) | dev 0.0648 | F1 79.50  TuSi 83.68  CULa 85.08  Curv 76.67 | 35.2 phút 
+[02:29:22] [ 17/30] lr 3.17e-04 | train 0.0656 (curve 0.0278  lbl 0.0158  seg 0.0484) | dev 0.0643 | 35.3 phút 
+[03:05:28] [ 18/30] lr 2.83e-04 | train 0.0649 (curve 0.0273  lbl 0.0155  seg 0.0481) | dev 0.0641 | F1 79.49  TuSi 82.20  CULa 83.18  Curv 77.59 | 35.2 phút 
+[03:05:28] DỪNG vì hết giờ: đã chạy 10.77/11.19 giờ, epoch kế cần ~0.60 giờ | xong 18/30 epoch, train tiếp từ last.pt
+[06:31:19] bắt đầu train: 30 epoch × 12171 batch, run_dir = /kaggle/working/runs/ResNet18_Bezier_baseline_v2
+[07:09:10] [ 19/30] lr 2.48e-04 | train 0.0642 (curve 0.0268  lbl 0.0153  seg 0.0478) | dev 0.0634 | 37.8 phút 
+[07:09:10]    -> ước tính 30 epoch ≈ 18.9 giờ
+[07:48:35]    -> lưu ckpt/epoch_020.pt (51 MB)
+[07:48:35] [ 20/30] lr 2.14e-04 | train 0.0635 (curve 0.0264  lbl 0.0151  seg 0.0475) | dev 0.0637 | F1 80.88  TuSi 85.24  CULa 84.87  Curv 78.77 | 38.6 phút 
+[08:26:00] [ 21/30] lr 1.81e-04 | train 0.0630 (curve 0.0260  lbl 0.0150  seg 0.0473) | dev 0.0631 | 37.4 phút 
+[09:03:53] [ 22/30] lr 1.50e-04 | train 0.0624 (curve 0.0256  lbl 0.0148  seg 0.0471) | dev 0.0618 | F1 81.70  TuSi 88.19  CULa 85.66  Curv 79.53 | 37.1 phút 
+[09:40:47] [ 23/30] lr 1.21e-04 | train 0.0618 (curve 0.0252  lbl 0.0147  seg 0.0469) | dev 0.0619 | 36.9 phút 
+[10:18:37] [ 24/30] lr 9.41e-05 | train 0.0614 (curve 0.0249  lbl 0.0145  seg 0.0467) | dev 0.0613 | F1 82.06  TuSi 89.26  CULa 86.36  Curv 79.71 | 37.0 phút 
+[10:56:06]    -> lưu ckpt/epoch_025.pt (51 MB)
+[10:56:06] [ 25/30] lr 7.02e-05 | train 0.0610 (curve 0.0247  lbl 0.0143  seg 0.0465) | dev 0.0609 | 37.5 phút 
+[11:34:38] [ 26/30] lr 4.94e-05 | train 0.0606 (curve 0.0244  lbl 0.0142  seg 0.0463) | dev 0.0609 | F1 82.31  TuSi 89.45  CULa 85.86  Curv 80.31 | 37.8 phút 
+[12:11:24] [ 27/30] lr 3.19e-05 | train 0.0602 (curve 0.0242  lbl 0.0142  seg 0.0462) | dev 0.0608 | 36.8 phút 
+[12:49:19] [ 28/30] lr 1.81e-05 | train 0.0602 (curve 0.0241  lbl 0.0141  seg 0.0462) | dev 0.0608 | F1 82.47  TuSi 87.76  CULa 86.44  Curv 80.34 | 37.2 phút 
+[13:27:30] [ 29/30] lr 8.09e-06 | train 0.0600 (curve 0.0240  lbl 0.0141  seg 0.0461) | dev 0.0607 | 38.0 phút 
+[14:05:34]    -> lưu ckpt/epoch_030.pt (51 MB)
+[14:05:34] [ 30/30] lr 2.03e-06 | train 0.0600 (curve 0.0240  lbl 0.0141  seg 0.0461) | dev 0.0608 | F1 82.56  TuSi 88.79  CULa 86.41  Curv 80.44 | 37.3 phút 
+[14:05:34] Xong 30 epoch trong 7.57 giờ | F1 dev tốt nhất = 82.56 | log + checkpoint: /kaggle/working/runs/ResNet18_Bezier_baseline_v2

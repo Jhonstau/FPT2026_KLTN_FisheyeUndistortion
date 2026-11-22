@@ -1,0 +1,23 @@
+{
+  "id": "dangnguyenminhduy/objdet-yolo26n-baseline",
+  "title": "ObjDet YOLO26n Baseline",
+  "code_file": "yolo26n_train.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "dangnguyenminhduy/yolo26n-baseline-code",
+    "stayley/dataset-for-object-detection-new",
+    "dangnguyenminhduy/yolo26n-baseline-ckpt"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

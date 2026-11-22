@@ -1,0 +1,42 @@
+{
+  "nc": 4,
+  "names": {
+    "0": "pedestrian",
+    "1": "bicycle",
+    "2": "motorcycle",
+    "3": "vehicle"
+  },
+  "splits": {
+    "train": {
+      "images": 50000,
+      "empty": 1280,
+      "instances": {
+        "vehicle": 366535,
+        "motorcycle": 33424,
+        "pedestrian": 63773,
+        "bicycle": 6378
+      }
+    },
+    "val": {
+      "images": 4998,
+      "empty": 93,
+      "instances": {
+        "vehicle": 44570,
+        "pedestrian": 7685,
+        "bicycle": 676,
+        "motorcycle": 6336
+      }
+    },
+    "test": {
+      "images": 2998,
+      "empty": 56,
+      "instances": {
+        "vehicle": 20465,
+        "pedestrian": 3762,
+        "bicycle": 385,
+        "motorcycle": 1202
+      }
+    }
+  },
+  "ok": true
+}

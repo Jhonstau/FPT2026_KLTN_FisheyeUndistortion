@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Fisheye Tuner</title>
+<style>
+  :root {
+    --bg: #16171a; --panel: #1f2125; --line: #33363c; --text: #e9e8e4; --muted: #a2a19a;
+    --accent: #e0a32e; --good: #3fae6a; --bad: #d65b4a; --blue: #4a8fe0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px;
+           border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; }
+  button, label.btn { background: #2b2e34; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+           padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover, label.btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+  button.good { border-color: var(--good); color: var(--good); }
+  button.bad { border-color: var(--bad); color: var(--bad); }
+  input[type=file] { display: none; }
+  .muted { color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-content: start; }
+  .view { background: #000; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .view .cap { background: var(--panel); padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .view canvas, .view img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .panel h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .row { display: grid; grid-template-columns: 54px 1fr 74px 28px 28px; gap: 6px; align-items: center; margin: 4px 0; }
+  .row input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row input[type=number] { width: 100%; background: #15161a; color: var(--text); border: 1px solid var(--line);
+                            border-radius: 4px; padding: 2px 4px; font: 12px ui-monospace, monospace; }
+  .row button { padding: 2px 0; font-size: 12px; }
+  .row .name { font: 12px ui-monospace, monospace; }
+  .hint { font-size: 11px; color: var(--muted); margin: -2px 0 6px 60px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .stats { font: 12px ui-monospace, monospace; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .warn { color: var(--bad); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font: 11px ui-monospace, monospace; }
+  th, td { border-bottom: 1px solid var(--line); padding: 3px 4px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  .tablewrap { max-height: 260px; overflow: auto; }
+  .tag-good { color: var(--good); } .tag-bad { color: var(--bad); }
+  #plot { width: 100%; height: auto; display: block; background: #121316; border-radius: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  .sweepctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .sweepctl select, .sweepctl input[type=number] { background: #15161a; color: var(--text); border: 1px solid var(--line);
+      border-radius: 4px; padding: 2px 4px; font: 12px ui-monospace, monospace; }
+  .sweepctl input[type=number] { width: 78px; }
+  .sweepctl #swXn, .sweepctl #swYn { width: 56px; }
+  kbd { background: #2b2e34; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KB Fisheye Tuner</h1>
+  <label class="btn" title="Choose a folder of flat (pinhole) images">Flat folder<input id="dirFlat" type="file" webkitdirectory multiple></label>
+  <button class="primary" id="btnRandom" title="R">Random flat image</button>
+  <label class="btn" title="Choose a folder of real fisheye frames to compare against">Reference folder<input id="dirRef" type="file" webkitdirectory multiple></label>
+  <button id="btnRandRef">Random reference</button>
+  <label><input type="checkbox" id="optGrid"> grid <kbd>G</kbd></label>
+  <label><input type="checkbox" id="optMask" checked> circle mask</label>
+  <label title="flat images: keep a centred square, side = shorter edge"><input type="checkbox" id="optSquare" checked> square crop</label>
+  <label>source
+    <select id="optSource" title="which images the Random button draws from">
+      <option value="flat">flat</option><option value="pano">panorama</option><option value="mix" selected>mix</option>
+    </select></label>
+  <label title="share of flat images when source = mix"><input type="number" id="optMix" value="50" min="0" max="100" step="5" style="width:52px"> % flat</label>
+  <label class="btn" title="Choose a folder of 360° equirectangular panoramas (2:1)">Panorama folder<input id="dirPano" type="file" webkitdirectory multiple></label>
+  <span class="muted" id="status">Pick a flat folder to start.</span>
+</header>
+
+<main>
+  <section>
+    <div class="views">
+      <div class="view">
+        <div class="cap"><span>Synthetic fisheye (640 × 640)</span><span class="muted" id="capFlat">-</span></div>
+        <canvas id="gl" width="640" height="640"></canvas>
+      </div>
+      <div class="view">
+        <div class="cap"><span>Reference</span><span class="muted" id="capRef">-</span></div>
+        <img id="refImg" alt="">
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <h2>Sweep grid: same image, one or two parameters stepped across a range</h2>
+      <div class="sweepctl">
+        <span class="name">X</span><select id="swX"></select>
+        <input type="number" id="swX0" step="any" title="from"><input type="number" id="swX1" step="any" title="to">
+        <input type="number" id="swXn" min="1" max="100" value="7" title="steps (up to 100)"> steps
+        <span class="name" style="margin-left:10px">Y</span><select id="swY"></select>
+        <input type="number" id="swY0" step="any" title="from"><input type="number" id="swY1" step="any" title="to">
+        <input type="number" id="swYn" min="1" max="100" value="7" title="steps (up to 100)"> steps
+      </div>
+      <div class="sweepctl">
+        <span class="name" title="outer axis: blocks left to right">blocks →</span><select id="swZ"></select>
+        <input type="number" id="swZ0" step="any" title="from"><input type="number" id="swZ1" step="any" title="to">
+        <input type="number" id="swZn" min="1" max="100" value="3" title="steps (total cells up to 20000)"> steps
+        <span class="name" style="margin-left:10px" title="outer axis: blocks top to bottom">blocks ↓</span><select id="swW"></select>
+        <input type="number" id="swW0" step="any" title="from"><input type="number" id="swW1" step="any" title="to">
+        <input type="number" id="swWn" min="1" max="100" value="3" title="steps (total cells up to 20000)"> steps
+      </div>
+      <div class="sweepctl">
+        <span class="muted">presets:</span>
+        <button id="swP12">k1 × k2</button>
+        <button id="swP34">k3 × k4</button>
+        <button id="swPAll" title="k1 × k2 inside each block, k3 across blocks, k4 down blocks">all four k</button>
+        <button id="swPReset" title="put the selected preset back to its default ranges and steps">reset preset</button>
+        <span class="muted">each preset keeps its own ranges, steps and cell size</span>
+      </div>
+      <div class="sweepctl">
+        <label title="recompute fx in every cell so the content edge stays on the rim"><input type="checkbox" id="swFx"> fx from content per cell</label>
+        <label title="cell size in pixels; 0 = fit the panel width">cell px <input type="number" id="swCell" value="0" min="0" max="220" step="2" style="width:56px"></label>
+        <button class="primary" id="swGo">Render grid</button>
+        <button class="good" id="swSave" title="add every good and bad cell to the records">Save tags</button>
+        <span class="muted" id="swTally"></span>
+        <button id="swPng">Save PNG</button>
+        <span title="Ctrl + mouse wheel over the grid also zooms">zoom
+          <button id="swZoomOut">−</button><span id="swZoomVal" style="display:inline-block;min-width:42px;text-align:center">100%</span><button id="swZoomIn">+</button>
+          <button id="swZoomFit">fit</button><button id="swZoom1">1:1</button></span>
+        <span class="muted" id="swInfo">Click a cell: neutral → good → bad → neutral. Shift-click: load into sliders. Other parameters stay at the current slider values.</span>
+      </div>
+      <div id="sweepWrap" style="max-height:85vh;overflow:auto;border-radius:6px;background:#000">
+        <canvas id="sweep" width="1100" height="200" style="display:block;cursor:pointer"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Lens curve: radius on the 640 frame against angle from the optical axis</h2>
+      <canvas id="plot" width="820" height="300"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>current</span>
+        <span><i style="background:#e8743b"></i>WoodScape median</span>
+        <span><i style="background:#5b5e66;height:8px"></i>street video estimate</span>
+        <span><i style="background:var(--blue)"></i>where the flat image content ends (horizontal, diagonal)</span>
+        <span><i style="background:#777"></i>rim</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Records <span class="muted" id="recCount"></span></h2>
+      <div class="tablewrap"><table id="recTable"></table></div>
+      <div class="btns">
+        <button id="btnCsv">Export CSV</button>
+        <button id="btnJson">Export JSON</button>
+        <button id="btnClear" class="bad">Clear all</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Recorded ranges (good and untagged records only)</h2>
+      <div class="tablewrap"><table id="sumTable"></table></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <h2>Parameters</h2>
+      <div id="sliders"></div>
+      <label style="display:block;margin:6px 0 0 60px"><input type="checkbox" id="lockF" checked> fy follows fx</label>
+      <div class="btns">
+        <button id="preV3" class="primary" title="V">v3 random</button>
+        <button id="preFx" title="flat: crop edge on the rim; panorama: 95° on the rim">fx from content</button>
+        <button id="preV1">v1 random</button>
+        <button id="preWS">WoodScape median</button>
+        <button id="preWSBox" title="uniform draw inside the min-max of the fitted WoodScape calibrations">WoodScape box random</button>
+        <button id="preStC" title="config/calib_street.json: 46 marked lines, 2.2 px, rim 85.8°">Street calibrated</button>
+        <button id="preStA">Street estimate A</button>
+        <button id="preStB">Street estimate B</button>
+        <button id="preV1Src">v1 source view</button>
+        <button id="preReset">Reset all</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Record</h2>
+      <div class="btns">
+        <button class="good" id="recGood" title="Space">Record all: good</button>
+        <button class="bad" id="recBad" title="B">Record all: bad</button>
+        <button id="recAll">Record all: no tag</button>
+      </div>
+      <input id="note" placeholder="note (optional, saved with the next record)"
+             style="width:100%;margin-top:8px;background:#15161a;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 6px">
+      <p class="muted" style="margin:8px 0 0">The ● next to a slider records only that parameter.
+        Keys: <kbd>R</kbd> random image, <kbd>Space</kbd> good, <kbd>B</kbd> bad, <kbd>G</kbd> grid.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Readout</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+// ── parameters ──────────────────────────────────────────────────────────────
+const OUT = 640;
+const PARAMS = [
+  // name, min, max, step, default, hint
+  ["k1", -0.5, 0.5, 0.001, 0.0, "theta^3 term: main curvature at mid radius"],
+  ["k2", -0.2, 0.2, 0.0005, 0.0, "theta^5 term: curvature towards the sides"],
+  ["k3", -0.1, 0.1, 0.0002, 0.0, "theta^7 term: outer ring"],
+  ["k4", -0.02, 0.02, 0.0001, 0.0, "theta^9 term: very edge"],
+  ["fx", 60, 420, 0.5, 160, "focal length in pixels (smaller = wider view, more bending)"],
+  ["fy", 60, 420, 0.5, 160, ""],
+  ["cx", 260, 380, 0.5, 320, ""],
+  ["cy", 260, 380, 0.5, 320, ""],
+  ["src_hfov", 30, 175, 0.5, 121.3, "horizontal view the flat image is assumed to cover (degrees)"],
+  ["rim", 120, 330, 1, 310, "image-circle radius in pixels (street video: 247)"],
+  ["roll", -30, 30, 0.5, 0, "camera roll (degrees)"],
+  ["pitch", -20, 25, 0.5, 0, "camera pitch, positive looks up (degrees)"],
+  ["yaw", -180, 180, 1, 0, "panorama only: heading (degrees)"],
+];
+// v3 sampler (lens_v2.py): eyeballed k box, fx from where the content should end
+const V3 = { k1: [-0.02, 0.014], k2: [-0.08, 0.0115], k3: [0, 0.02], k4: [-0.0018, 0.001],
+             flatHfov: [135, 150], rho: [1.0, 1.08], panoRim: [85, 100], rim: [235, 315], fx: [110, 320] };
+const KEYS = PARAMS.map(p => p[0]);
+const DEFAULTS = Object.fromEntries(PARAMS.map(p => [p[0], p[4]]));
+const P = { ...DEFAULTS };
+const WS_K = [0.004, 0.060, -0.027, 0.0045];         // WoodScape median shape (fitted, 640 frame)
+const STREET = [[120, 0.22], [140, -0.02]];          // street video estimates (fx, k1)
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off: keep in memory */ } },
+};
+Object.assign(P, store.get("kbtuner.params", {}));
+
+// ── sliders ─────────────────────────────────────────────────────────────────
+const inputs = {};
+function buildSliders() {
+  const host = $("sliders");
+  for (const [name, mn, mx, st, , hint] of PARAMS) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="name">${name}</span>
+      <input type="range" min="${mn}" max="${mx}" step="${st}">
+      <input type="number" min="${mn}" max="${mx}" step="${st}">
+      <button title="record only ${name}">●</button>
+      <button title="reset ${name}">↺</button>`;
+    host.appendChild(row);
+    if (hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = hint; host.appendChild(h); }
+    const [rng, num, rec, rst] = row.querySelectorAll("input, button");
+    inputs[name] = { rng, num };
+    rng.addEventListener("input", () => setParam(name, +rng.value));
+    num.addEventListener("change", () => setParam(name, +num.value));
+    rec.addEventListener("click", () => record("", name));
+    rst.addEventListener("click", () => setParam(name, DEFAULTS[name]));
+  }
+}
+function setParam(name, v, silent) {
+  P[name] = v;
+  if (name === "fx" && $("lockF").checked) P.fy = v;
+  if (!silent) syncInputs();
+}
+function syncInputs() {
+  for (const k of KEYS) {
+    const dec = (PARAMS.find(p => p[0] === k)[3].toString().split(".")[1] || "").length;
+    inputs[k].rng.value = P[k];
+    inputs[k].num.value = (+P[k]).toFixed(dec);
+  }
+  inputs.fy.rng.disabled = inputs.fy.num.disabled = $("lockF").checked;
+  store.set("kbtuner.params", P);
+  render();
+}
+
+// ── KB math (shared by the readout and the plot; the shader mirrors it) ─────
+const kbR = (t, k) => { const t2 = t * t; return t * (1 + t2 * (k[0] + t2 * (k[1] + t2 * (k[2] + t2 * k[3])))); };
+const kbD = (t, k) => { const t2 = t * t; return 1 + t2 * (3 * k[0] + t2 * (5 * k[1] + t2 * (7 * k[2] + t2 * 9 * k[3]))); };
+const K = () => [P.k1, P.k2, P.k3, P.k4];
+function invert(r, k) {          // same Newton loop as distort.py / the shader
+  let t = r;
+  for (let i = 0; i < 20; i++) {
+    let d = kbD(t, k); if (Math.abs(d) < 1e-6) d = 1e-6;
+    t -= (kbR(t, k) - r) / d;
+    t = Math.min(Math.max(t, 0), 3);
+  }
+  return (Math.abs(kbR(t, k) - r) < 1e-3 && kbD(t, k) > 0) ? t : NaN;
+}
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+function fsrc() { return (crop().w / 2) / Math.tan(rad(P.src_hfov) / 2); }
+// the part of the flat image that is used: centred square (side = shorter edge) or all of it
+function crop() {
+  if (!$("optSquare").checked) return { x: 0, y: 0, w: srcW, h: srcH };
+  const s = Math.min(srcW, srcH);
+  return { x: (srcW - s) / 2, y: (srcH - s) / 2, w: s, h: s };
+}
+// camera-to-world rotation, same convention as render_v2.rotation (yaw, then pitch, then roll)
+function rotMat() {
+  const [y, p, r] = [rad(isPano ? P.yaw : 0), rad(P.pitch), rad(P.roll)];
+  const Ry = [[Math.cos(y), 0, Math.sin(y)], [0, 1, 0], [-Math.sin(y), 0, Math.cos(y)]];
+  const Rx = [[1, 0, 0], [0, Math.cos(p), -Math.sin(p)], [0, Math.sin(p), Math.cos(p)]];
+  const Rz = [[Math.cos(r), -Math.sin(r), 0], [Math.sin(r), Math.cos(r), 0], [0, 0, 1]];
+  const mul = (A, B) => A.map((row, i) => B[0].map((_, j) => row.reduce((s, _, k) => s + A[i][k] * B[k][j], 0)));
+  return mul(mul(Ry, Rx), Rz);
+}
+
+// ── WebGL renderer ──────────────────────────────────────────────────────────
+const gl = $("gl").getContext("webgl", { preserveDrawingBuffer: true });
+const VS = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+const FS = `precision highp float;
+uniform sampler2D uSrc; uniform vec2 uSrcSize; uniform float uFsrc;
+uniform vec4 uK; uniform vec4 uIntr; uniform float uRim, uMask, uGrid, uOut, uHas, uPano;
+uniform vec4 uCrop; uniform mat3 uRot; uniform float uRes;
+float R(float t){ float t2=t*t; return t*(1.0+t2*(uK.x+t2*(uK.y+t2*(uK.z+t2*uK.w)))); }
+float D(float t){ float t2=t*t; return 1.0+t2*(3.0*uK.x+t2*(5.0*uK.y+t2*(7.0*uK.z+t2*9.0*uK.w))); }
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, uRes - gl_FragCoord.y) * (uOut / uRes);
+  vec2 d = px - uIntr.zw;
+  if (uMask > 0.5 && length(d) > uRim) { gl_FragColor = vec4(0.0,0.0,0.0,1.0); return; }
+  vec2 n = d / uIntr.xy; float r = length(n); float phi = atan(n.y, n.x);
+  float t = r;
+  for (int i = 0; i < 20; i++) { float dd = D(t); if (abs(dd) < 1e-6) dd = 1e-6; t -= (R(t) - r) / dd; t = clamp(t, 0.0, 3.0); }
+  // no solution or folded branch: black
+  if (abs(R(t) - r) > 1e-3 || D(t) <= 0.0) { gl_FragColor = vec4(0.0,0.0,0.0,1.0); return; }
+  vec3 ray = uRot * vec3(sin(t)*cos(phi), sin(t)*sin(phi), cos(t));
+  if (uPano > 0.5 && uHas > 0.5) {
+    float lon = atan(ray.x, ray.z), lat = asin(clamp(ray.y, -1.0, 1.0));
+    vec3 c = texture2D(uSrc, vec2(lon / 6.2831853 + 0.5, lat / 3.1415927 + 0.5)).rgb;
+    if (uGrid > 0.5) {   // lines of constant heading / constant elevation every 15 deg
+      vec2 g = abs(fract(vec2(lon, lat) / 0.2617994 + 0.5) - 0.5);
+      if (min(g.x, g.y) < 0.03) c = mix(c, vec3(1.0, 0.82, 0.15), 0.85);
+    }
+    gl_FragColor = vec4(c, 1.0); return;
+  }
+  // a pinhole image cannot show rays at or behind 90 deg
+  if (ray.z < 0.002) { gl_FragColor = vec4(0.0,0.0,0.0,1.0); return; }
+  vec2 uv = uFsrc * ray.xy / ray.z + 0.5 * uCrop.zw;          // pixels inside the crop
+  if (uHas < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > uCrop.z || uv.y > uCrop.w) {
+    gl_FragColor = vec4(0.0,0.0,0.0,1.0);
+    if (uHas < 0.5) { vec2 g = abs(fract(uv / 40.0 + 0.5) - 0.5) * 40.0; if (min(g.x, g.y) < 1.2 && length(uv - 0.5*uCrop.zw) < 4000.0) gl_FragColor = vec4(0.35,0.37,0.42,1.0); }
+    return;
+  }
+  vec3 c = texture2D(uSrc, (uv + uCrop.xy) / uSrcSize).rgb;
+  if (uGrid > 0.5) {
+    float step = uCrop.z / 16.0;
+    vec2 g = abs(fract(uv / step + 0.5) - 0.5) * step;
+    if (min(g.x, g.y) < max(1.0, step * 0.035)) c = mix(c, vec3(1.0, 0.82, 0.15), 0.85);
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, "p");
+gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = n => gl.getUniformLocation(prog, n);
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+                      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+let srcW = 1280, srcH = 720, hasImg = false, isPano = false;
+
+function upload(img, pano) {
+  // flat: cap at 2048 px wide, original size kept for the geometry.
+  // panorama: 4096 x 2048 (power of two) so the texture can wrap around the seam.
+  const c = document.createElement("canvas");
+  if (pano) { c.width = 4096; c.height = 2048; }
+  else { const s = Math.min(1, 2048 / img.naturalWidth); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); }
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, pano ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  srcW = img.naturalWidth; srcH = img.naturalHeight; hasImg = true; isPano = pano;
+}
+
+function render() { drawGL(); readout(); plot(); }
+
+function drawGL(res = OUT) {
+  gl.viewport(0, 0, res, res);
+  gl.uniform1f(U("uRes"), res);
+  gl.uniform1i(U("uSrc"), 0);
+  gl.uniform2f(U("uSrcSize"), srcW, srcH);
+  gl.uniform1f(U("uFsrc"), fsrc());
+  gl.uniform4f(U("uK"), P.k1, P.k2, P.k3, P.k4);
+  gl.uniform4f(U("uIntr"), P.fx, P.fy, P.cx, P.cy);
+  gl.uniform1f(U("uRim"), P.rim);
+  gl.uniform1f(U("uMask"), $("optMask").checked ? 1 : 0);
+  gl.uniform1f(U("uGrid"), $("optGrid").checked ? 1 : 0);
+  gl.uniform1f(U("uOut"), OUT);
+  gl.uniform1f(U("uHas"), hasImg ? 1 : 0);
+  gl.uniform1f(U("uPano"), isPano ? 1 : 0);
+  const cr = crop();
+  gl.uniform4f(U("uCrop"), cr.x, cr.y, cr.w, cr.h);
+  const Rm = rotMat();
+  gl.uniformMatrix3fv(U("uRot"), false, new Float32Array([0, 1, 2].flatMap(j => [Rm[0][j], Rm[1][j], Rm[2][j]])));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// ── readout ─────────────────────────────────────────────────────────────────
+function foldAngle(k) {
+  for (let d = 0.25; d <= 110; d += 0.25) if (kbD(rad(d), k) <= 0) return d;
+  return null;
+}
+// slope at the rim / average slope (equidistant = 1). Tagged sweeps: rims stretched past 1.5 were bad;
+// same limit as EDGE_STRETCH_MAX in lens_v2.py
+const EDGE_MAX = 1.5;
+const edgeStretch = (k, t) => kbD(t, k) * t / kbR(t, k);
+function edgeRow(k, tRim) {
+  if (isNaN(tRim)) return ["edge stretch at rim", "-"];
+  const e = edgeStretch(k, tRim);
+  return ["edge stretch at rim", e > EDGE_MAX ? `<span class=warn>${e.toFixed(2)} (over ${EDGE_MAX})</span>` : `${e.toFixed(2)}  (equidistant 1, limit ${EDGE_MAX})`];
+}
+// pixels each k term moves the rim: fx * theta^(2i+1) * k_i, now and at the v3 box limit.
+// Under ~2 px a term is practically invisible, so a model cannot learn it from that image.
+function kTermRows(tRim) {
+  if (isNaN(tRim)) return [];
+  return ["k1", "k2", "k3", "k4"].map((k, i) => {
+    const pw = Math.pow(tRim, 2 * i + 3), lim = Math.max(...V3[k].map(Math.abs));
+    return [`${k} term at rim (now / v3 max)`, `${(P.fx * pw * P[k]).toFixed(1)} / ±${(P.fx * pw * lim).toFixed(1)} px`];
+  });
+}
+function readout() {
+  const k = K(), f = fsrc(), cr = crop();
+  const fold = foldAngle(k);
+  const tRim = invert(P.rim / P.fx, k);
+  const reachH = deg(Math.atan((cr.w / 2) / f)), reachV = deg(Math.atan((cr.h / 2) / f));
+  const reachD = deg(Math.atan(Math.hypot(cr.w / 2, cr.h / 2) / f));
+  if (isPano) {
+    $("stats").innerHTML = [
+      ["source", "panorama (content in every direction)"],
+      ["half-angle at rim", isNaN(tRim) ? "<span class=warn>rim not reached</span>" : deg(tRim).toFixed(1) + "°"],
+      ["curve folds at", fold ? `<span class=warn>${fold.toFixed(1)}°</span>` : "no fold up to 110°"],
+      edgeRow(k, tRim),
+      ["fx / fy", (P.fx / P.fy).toFixed(3)],
+      ...kTermRows(tRim),
+    ].map(([a, b]) => `<span class="muted">${a}</span><span>${b}</span>`).join("");
+    return;
+  }
+  // share of the circle that gets image content
+  let inC = 0, ok = 0;
+  const Rm = rotMat();
+  for (let y = 4; y < OUT; y += 8) for (let x = 4; x < OUT; x += 8) {
+    const dx = x - P.cx, dy = y - P.cy;
+    if (Math.hypot(dx, dy) > P.rim) continue;
+    inC++;
+    const nx = dx / P.fx, ny = dy / P.fy, t = invert(Math.hypot(nx, ny), k);
+    if (isNaN(t)) continue;
+    const ph = Math.atan2(ny, nx), c = [Math.sin(t) * Math.cos(ph), Math.sin(t) * Math.sin(ph), Math.cos(t)];
+    const d = Rm.map(row => row[0] * c[0] + row[1] * c[1] + row[2] * c[2]);
+    if (d[2] < 0.002) continue;
+    if (Math.abs(f * d[0] / d[2]) <= cr.w / 2 && Math.abs(f * d[1] / d[2]) <= cr.h / 2) ok++;
+  }
+  const rows = [
+    ["half-angle at rim", isNaN(tRim) ? "<span class=warn>rim not reached</span>" : deg(tRim).toFixed(1) + "°"],
+    ["curve folds at", fold ? `<span class=warn>${fold.toFixed(1)}°</span>` : "no fold up to 110°"],
+    edgeRow(k, tRim),
+    ["content reach: horizontal", reachH.toFixed(1) + "° → r " + (P.fx * kbR(rad(reachH), k)).toFixed(0) + " px"],
+    ["content reach: vertical", reachV.toFixed(1) + "° → r " + (P.fy * kbR(rad(reachV), k)).toFixed(0) + " px"],
+    ["content reach: diagonal", reachD.toFixed(1) + "°"],
+    ["circle filled with content", inC ? (100 * ok / inC).toFixed(0) + "%" : "-"],
+    ["source focal (pixels)", f.toFixed(1) + `  (used ${Math.round(cr.w)} × ${Math.round(cr.h)} of ${srcW} × ${srcH})`],
+    ["fx / fy", (P.fx / P.fy).toFixed(3)],
+    ...kTermRows(tRim),
+  ];
+  $("stats").innerHTML = rows.map(([a, b]) => `<span class="muted">${a}</span><span>${b}</span>`).join("");
+}
+
+// ── curve plot ──────────────────────────────────────────────────────────────
+function plot() {
+  const c = $("plot"), g = c.getContext("2d"), W = c.width, H = c.height;
+  const L = 48, B = 34, T = 10, Rr = 12, TMAX = 110, RMAX = 420;
+  const X = d => L + (W - L - Rr) * d / TMAX, Y = r => H - B - (H - B - T) * r / RMAX;
+  g.clearRect(0, 0, W, H);
+  g.font = "11px system-ui"; g.fillStyle = "#8d8c86"; g.strokeStyle = "#2a2c31"; g.lineWidth = 1;
+  for (let d = 0; d <= TMAX; d += 10) { g.beginPath(); g.moveTo(X(d), T); g.lineTo(X(d), H - B); g.stroke(); g.fillText(d + "°", X(d) - 8, H - B + 14); }
+  for (let r = 0; r <= RMAX; r += 100) { g.beginPath(); g.moveTo(L, Y(r)); g.lineTo(W - Rr, Y(r)); g.stroke(); g.fillText(r, 14, Y(r) + 4); }
+  g.fillText("angle from optical axis", W / 2 - 50, H - 4);
+  g.save(); g.translate(10, H / 2 + 40); g.rotate(-Math.PI / 2); g.fillText("radius (pixels)", 0, 0); g.restore();
+
+  const curve = (f, k) => { const pts = []; for (let d = 0; d <= TMAX; d += 0.5) pts.push([d, f * kbR(rad(d), k)]); return pts; };
+  // street band
+  const a = curve(STREET[0][0], [STREET[0][1], 0, 0, 0]), b = curve(STREET[1][0], [STREET[1][1], 0, 0, 0]);
+  g.fillStyle = "rgba(91,94,102,0.45)"; g.beginPath();
+  a.forEach(([d, r], i) => i ? g.lineTo(X(d), Y(Math.min(r, RMAX))) : g.moveTo(X(d), Y(r)));
+  b.slice().reverse().forEach(([d, r]) => g.lineTo(X(d), Y(Math.min(r, RMAX))));
+  g.closePath(); g.fill();
+  // rim
+  g.strokeStyle = "#777"; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(L, Y(P.rim)); g.lineTo(W - Rr, Y(P.rim)); g.stroke(); g.setLineDash([]);
+  // content reach
+  const f = fsrc(), cr = crop();
+  g.strokeStyle = "#4a8fe0";
+  for (const half of isPano ? [] : [cr.w / 2, Math.hypot(cr.w / 2, cr.h / 2)]) {
+    const d = deg(Math.atan(half / f)); g.beginPath(); g.moveTo(X(d), T); g.lineTo(X(d), H - B); g.stroke();
+  }
+  const line = (pts, color, w) => {
+    g.strokeStyle = color; g.lineWidth = w; g.beginPath(); let on = false, prev = -1;
+    for (const [d, r] of pts) {
+      if (r < prev || r > RMAX * 1.05) { on = false; prev = r; continue; }   // stop at a fold
+      on ? g.lineTo(X(d), Y(r)) : g.moveTo(X(d), Y(r)); on = true; prev = r;
+    }
+    g.stroke(); g.lineWidth = 1;
+  };
+  line(curve(167, WS_K), "#e8743b", 2);
+  line(curve(P.fx, K()), "#e0a32e", 3);
+}
+
+// ── images ──────────────────────────────────────────────────────────────────
+let flatFiles = [], panoFiles = [], refFiles = [], curName = "-";
+const isImg = f => /\.(jpe?g|png|bmp|webp)$/i.test(f.name);
+const showCounts = () => $("status").textContent = `${flatFiles.length} flat, ${panoFiles.length} panorama images loaded.`;
+$("dirFlat").addEventListener("change", e => { flatFiles = [...e.target.files].filter(isImg); showCounts(); randomFlat(); });
+$("dirPano").addEventListener("change", e => { panoFiles = [...e.target.files].filter(isImg); showCounts(); randomFlat(); });
+$("dirRef").addEventListener("change", e => { refFiles = [...e.target.files].filter(isImg); randomRef(); });
+function loadInto(file, cb) {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { cb(img); URL.revokeObjectURL(url); };
+  img.src = url;
+}
+function pickKind() {   // the source chooser
+  const mode = $("optSource").value;
+  let kind = mode === "mix" ? (Math.random() * 100 < +$("optMix").value ? "flat" : "pano") : mode;
+  if (kind === "flat" && !flatFiles.length && panoFiles.length) kind = "pano";
+  if (kind === "pano" && !panoFiles.length && flatFiles.length) kind = "flat";
+  return kind;
+}
+function randomFlat() {
+  const kind = pickKind(), pool = kind === "pano" ? panoFiles : flatFiles;
+  if (!pool.length) { $("status").textContent = "Pick a flat or panorama folder first."; return; }
+  const f = pool[Math.floor(Math.random() * pool.length)];
+  loadInto(f, img => {
+    upload(img, kind === "pano"); curName = f.webkitRelativePath || f.name;
+    if (isPano) P.yaw = Math.round(U01(-180, 180));
+    $("capFlat").textContent = `${kind}: ${f.name}  ${img.naturalWidth} × ${img.naturalHeight}`;
+    syncInputs();
+  });
+}
+function randomRef() {
+  if (!refFiles.length) return;
+  const f = refFiles[Math.floor(Math.random() * refFiles.length)];
+  $("refImg").src = URL.createObjectURL(f); $("capRef").textContent = f.name;
+}
+$("btnRandom").onclick = randomFlat;
+$("btnRandRef").onclick = randomRef;
+$("optGrid").onchange = render; $("optMask").onchange = render; $("optSquare").onchange = render;
+$("lockF").onchange = () => { if ($("lockF").checked) P.fy = P.fx; syncInputs(); };
+
+// ── presets ─────────────────────────────────────────────────────────────────
+const U01 = (a, b) => a + Math.random() * (b - a);
+function v1SrcHfov() { return deg(2 * Math.atan(srcW / Math.min(srcW, srcH))); }   // distort.py: f_src = min(H,W)/2
+$("preV1").onclick = () => {   // ranges from sampler.py
+  $("lockF").checked = false;
+  Object.assign(P, { k1: U01(-0.25, 0.25), k2: U01(-0.08, 0.08), k3: U01(-0.04, 0.03), k4: U01(0, 0.01),
+    fx: U01(150, 350), fy: U01(150, 350), cx: 320 + U01(-32, 32), cy: 320 + U01(-32, 32),
+    src_hfov: v1SrcHfov(), rim: 310 });
+  syncInputs();
+};
+$("preWS").onclick = () => { $("lockF").checked = true; Object.assign(P, { k1: WS_K[0], k2: WS_K[1], k3: WS_K[2], k4: WS_K[3], fx: 167, fy: 167, cx: 320, cy: 320 }); syncInputs(); };
+function fxFromContent(rho, thetaRimDeg, clamp = true) {
+  // flat: put the used image's side edge at rho x rim; panorama: put thetaRimDeg on the rim
+  const t = isPano ? rad(thetaRimDeg) : rad(P.src_hfov) / 2;
+  const f = (isPano ? 1 : rho) * P.rim / kbR(t, K());
+  return clamp ? Math.min(Math.max(f, V3.fx[0]), V3.fx[1]) : f;
+}
+$("preFx").onclick = () => { $("lockF").checked = true; setParam("fx", fxFromContent(1.0, 95)); };
+function v3Random() {
+  // same rejections as sample_lens_v3 in lens_v2.py: fold before 100 deg, fx outside the clamp
+  // (would shrink / grow the disc), rim stretched past EDGE_MAX
+  $("lockF").checked = true;
+  for (let i = 0; i < 500; i++) {
+    const k = [U01(...V3.k1), U01(...V3.k2), U01(...V3.k3), U01(...V3.k4)];
+    const fold = foldAngle(k);
+    if (fold !== null && fold <= 100) continue;
+    Object.assign(P, { k1: k[0], k2: k[1], k3: k[2], k4: k[3], cx: 320, cy: 320, rim: U01(...V3.rim),
+      roll: U01(-25, 25), pitch: isPano ? U01(-5, 20) : U01(-5, 5) });
+    if (!isPano) P.src_hfov = U01(...V3.flatHfov);
+    const f = fxFromContent(U01(...V3.rho), U01(...V3.panoRim), false);
+    if (f < V3.fx[0] || f > V3.fx[1]) continue;
+    P.fx = P.fy = f;
+    const tRim = invert(P.rim / f, k);
+    if (!isNaN(tRim) && edgeStretch(k, tRim) <= EDGE_MAX) break;
+  }
+  syncInputs();
+}
+$("preV3").onclick = v3Random;
+$("preWSBox").onclick = () => {   // min-max of the ~11 fitted WoodScape calibrations (640 frame), no fold rejection
+  $("lockF").checked = true;
+  const fx = U01(166.6, 169.4);
+  Object.assign(P, { k1: U01(-0.016, 0.023), k2: U01(0.025, 0.077), k3: U01(-0.036, -0.006), k4: U01(0.001, 0.006),
+    fx, fy: fx, cx: 320, cy: 320 });
+  syncInputs();
+};
+// config/calib_street.json, 640 frame: 46 marked lines on 10 frames, 2.2 px RMS. Rim at 85.8°; fitting
+// with the rim fixed at 84-88° is as good, 90° slightly worse (EZVIZ E4p, no published field of view).
+$("preStC").onclick = () => { $("lockF").checked = true; Object.assign(P, { k1: 0.1970, k2: -0.0577, k3: 0, k4: 0, fx: 143.5, fy: 143.5, cx: 319.5, cy: 319.5, rim: 247 }); syncInputs(); };
+$("preStA").onclick = () => { $("lockF").checked = true; Object.assign(P, { k1: STREET[0][1], k2: 0, k3: 0, k4: 0, fx: STREET[0][0], fy: STREET[0][0], cx: 320, cy: 320, rim: 247 }); syncInputs(); };
+$("preStB").onclick = () => { $("lockF").checked = true; Object.assign(P, { k1: STREET[1][1], k2: 0, k3: 0, k4: 0, fx: STREET[1][0], fy: STREET[1][0], cx: 320, cy: 320, rim: 247 }); syncInputs(); };
+$("preV1Src").onclick = () => { P.src_hfov = v1SrcHfov(); syncInputs(); };
+$("preReset").onclick = () => { $("lockF").checked = true; Object.assign(P, DEFAULTS); syncInputs(); };
+
+// ── records ─────────────────────────────────────────────────────────────────
+let records = store.get("kbtuner.records", []);
+function record(tag, only) {
+  const values = only ? { [only]: P[only] } : Object.fromEntries(KEYS.map(k => [k, P[k]]));
+  records.unshift({ time: new Date().toISOString(), image: curName, src_w: srcW, src_h: srcH,
+                    scope: only || "all", tag, note: $("note").value.trim(), values });
+  $("note").value = "";
+  store.set("kbtuner.records", records);
+  drawRecords();
+}
+function fmt(k, v) { return v === undefined ? "" : (["k1", "k2", "k3", "k4"].includes(k) ? (+v).toFixed(4) : (+v).toFixed(1)); }
+function drawRecords() {
+  $("recCount").textContent = `(${records.length})`;
+  const head = `<tr><th>time</th><th>tag</th><th>scope</th>${KEYS.map(k => `<th>${k}</th>`).join("")}<th>image</th><th>note</th><th></th></tr>`;
+  $("recTable").innerHTML = head + records.map((r, i) => `<tr>
+    <td>${r.time.slice(11, 19)}</td><td class="tag-${r.tag}">${r.tag || "-"}</td><td>${r.scope}</td>
+    ${KEYS.map(k => `<td>${fmt(k, r.values[k])}</td>`).join("")}
+    <td title="${r.image}">${r.image.split("/").pop().slice(0, 22)}</td><td>${r.note || ""}</td>
+    <td><button data-i="${i}" title="load these values">⟲</button> <button data-d="${i}" title="delete">✕</button></td></tr>`).join("");
+  $("recTable").querySelectorAll("button[data-d]").forEach(b => b.onclick = () => {
+    records.splice(+b.dataset.d, 1); store.set("kbtuner.records", records); drawRecords(); });
+  $("recTable").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
+    const r = records[+b.dataset.i]; if (r.values.fx !== undefined && r.values.fy !== undefined) $("lockF").checked = r.values.fx === r.values.fy;
+    Object.assign(P, r.values); syncInputs(); });
+  // ranges
+  const keep = records.filter(r => r.tag !== "bad");
+  $("sumTable").innerHTML = `<tr><th>param</th><th>n</th><th>min</th><th>max</th><th>mean</th></tr>` + KEYS.map(k => {
+    const v = keep.map(r => r.values[k]).filter(x => x !== undefined);
+    if (!v.length) return "";
+    return `<tr><td>${k}</td><td>${v.length}</td><td>${fmt(k, Math.min(...v))}</td><td>${fmt(k, Math.max(...v))}</td><td>${fmt(k, v.reduce((a, b) => a + b, 0) / v.length)}</td></tr>`;
+  }).join("");
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+}
+$("btnCsv").onclick = () => {
+  const cols = ["time", "tag", "scope", ...KEYS, "image", "src_w", "src_h", "note"];
+  const esc = s => `"${String(s).replace(/"/g, '""')}"`;
+  const lines = [cols.join(",")].concat(records.map(r => cols.map(c =>
+    KEYS.includes(c) ? (r.values[c] ?? "") : esc(r[c] ?? "")).join(",")));
+  download("kb_tuner_records.csv", lines.join("\n"), "text/csv");
+};
+$("btnJson").onclick = () => download("kb_tuner_records.json", JSON.stringify(records, null, 1), "application/json");
+$("btnClear").onclick = () => { if (confirm(`Delete all ${records.length} records?`)) { records = []; store.set("kbtuner.records", records); drawRecords(); } };
+$("recGood").onclick = () => record("good");
+$("recBad").onclick = () => record("bad");
+$("recAll").onclick = () => record("");
+
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName) && e.target.type !== "range" && e.target.type !== "checkbox") return;
+  if (e.key === "r" || e.key === "R") randomFlat();
+  else if (e.key === " ") { e.preventDefault(); record("good"); }
+  else if (e.key === "b" || e.key === "B") record("bad");
+  else if (e.key === "v" || e.key === "V") v3Random();
+  else if (e.key === "g" || e.key === "G") { $("optGrid").checked = !$("optGrid").checked; render(); }
+});
+
+// ── sweep grid ──────────────────────────────────────────────────────────────
+const sweep = { cells: [] };
+function sweepRange(k) {
+  if (V3[k]) return V3[k];
+  const p = PARAMS.find(q => q[0] === k); return [p[1], p[2]];
+}
+function sweepPrefill(axis) {
+  const k = $("sw" + axis).value;
+  if (k === "none") return;
+  const [a, b] = sweepRange(k);
+  $("sw" + axis + "0").value = a; $("sw" + axis + "1").value = b;
+}
+function linspace(a, b, n) { return n <= 1 ? [a] : Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1)); }
+for (const ax of ["X", "Y", "Z", "W"]) {
+  if (ax !== "X") $("sw" + ax).add(new Option("none", "none"));
+  for (const k of KEYS) $("sw" + ax).add(new Option(k, k));
+  $("sw" + ax).onchange = () => sweepPrefill(ax);
+}
+function sweepAxes(x, y, z, w, n, nOuter) {
+  [["X", x], ["Y", y], ["Z", z], ["W", w]].forEach(([ax, k]) => { $("sw" + ax).value = k; sweepPrefill(ax); });
+  $("swXn").value = $("swYn").value = n; $("swZn").value = $("swWn").value = nOuter;
+}
+// each preset remembers its own sweep settings (also across reloads)
+const SW_IDS = ["X", "Y", "Z", "W"].flatMap(a => ["sw" + a, "sw" + a + "0", "sw" + a + "1", "sw" + a + "n"]).concat(["swFx", "swCell"]);
+const SW_PRESETS = { k12: ["k1", "k2", "none", "none", 7, 3], k34: ["k3", "k4", "none", "none", 7, 3], all: ["k1", "k2", "k3", "k4", 3, 3] };
+const SW_BUTTONS = { k12: "swP12", k34: "swP34", all: "swPAll" };
+const swSaved = store.get("kbtuner.sweep", { preset: "k12", slots: {} });
+function sweepGet() { return Object.fromEntries(SW_IDS.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value])); }
+function sweepSet(s) { SW_IDS.forEach(id => { if (s[id] !== undefined) $(id)[$(id).type === "checkbox" ? "checked" : "value"] = s[id]; }); }
+function sweepRemember() { swSaved.slots[swSaved.preset] = sweepGet(); store.set("kbtuner.sweep", swSaved); }
+function sweepPreset(name, reset) {
+  if (!reset) sweepRemember();                       // keep the preset we are leaving
+  swSaved.preset = name;
+  const s = !reset && swSaved.slots[name];
+  if (s) sweepSet(s); else { sweepAxes(...SW_PRESETS[name]); $("swFx").checked = false; $("swCell").value = 0; }
+  sweepRemember();
+  Object.entries(SW_BUTTONS).forEach(([k, id]) => $(id).style.borderColor = k === name ? "var(--accent)" : "");
+}
+SW_IDS.forEach(id => $(id).addEventListener("change", sweepRemember));
+if (!SW_PRESETS[swSaved.preset]) swSaved.preset = "k12";
+if (swSaved.slots[swSaved.preset]) sweepSet(swSaved.slots[swSaved.preset]); else sweepAxes(...SW_PRESETS[swSaved.preset]);
+sweepPreset(swSaved.preset);
+$("swP12").onclick = () => { sweepPreset("k12"); renderSweep(); };
+$("swP34").onclick = () => { sweepPreset("k34"); renderSweep(); };
+$("swPAll").onclick = () => { sweepPreset("all"); renderSweep(); };
+$("swPReset").onclick = () => { sweepPreset(swSaved.preset, true); renderSweep(); };
+
+function axisValues(ax, maxN) {
+  const k = $("sw" + ax).value;
+  if (k === "none") return [k, [null]];
+  return [k, linspace(+$("sw" + ax + "0").value, +$("sw" + ax + "1").value, Math.min(maxN, Math.max(1, +$("sw" + ax + "n").value)))];
+}
+
+const SWEEP_MAX_CELLS = 20000;
+const SWEEP_MAX_AREA = 30e6;   // canvas pixels; caps the render scale (memory) when zoomed far in
+function renderSweep() {
+  const [kx, xs] = axisValues("X", 100), [ky, ys] = axisValues("Y", 100);
+  const [kz, zs] = axisValues("Z", 100), [kw, ws] = axisValues("W", 100);
+  sweepRemember();
+  const total = xs.length * ys.length * zs.length * ws.length;
+  if (total > SWEEP_MAX_CELLS) { $("swInfo").textContent = `${total} cells is too many (limit ${SWEEP_MAX_CELLS}); lower the steps.`; return; }
+  const outer = kz !== "none" || kw !== "none";
+  const L = ky === "none" ? 8 : 78, GAP = outer ? 14 : 0;
+  const auto = Math.floor((1400 - L - GAP * (zs.length - 1)) / (xs.length * zs.length));
+  const cell = Math.max(12, Math.min(220, +$("swCell").value > 0 ? +$("swCell").value : auto));
+  // everything a re-render needs, so zooming later redraws this grid even if the inputs changed since
+  sweep.spec = { kx, xs, ky, ys, kz, zs, kw, ws, cell, P: { ...P }, lockF: $("lockF").checked, fxContent: $("swFx").checked };
+  drawSweep(sweep.spec, null);
+}
+// render scale: canvas pixels per layout pixel, so cells are drawn as large as they show on screen
+function sweepScaleFor(lw, lh) {
+  return Math.max(0.25, Math.min(sweep.zoom * (window.devicePixelRatio || 1), Math.sqrt(SWEEP_MAX_AREA / (lw * lh)), 16000 / lw, 16000 / lh));
+}
+function drawSweep(spec, tagsFrom) {   // tagsFrom: cells of an earlier render of the same grid, to keep their tags
+  const { kx, xs, ky, ys, kz, zs, kw, ws, cell } = spec;
+  const keysUsed = [kx, ky, kz, kw].filter(k => k !== "none");
+  const cv = $("sweep"), g = cv.getContext("2d");
+  const outer = kz !== "none" || kw !== "none";
+  const L = ky === "none" ? 8 : 78, T = 26, GAP = outer ? 14 : 0, BH = outer ? 20 : 0;   // BH: block header
+  const pad = cell >= 40 ? 2 : 0, inner = cell - 2 * pad;
+  const bw = xs.length * cell + GAP, bh = ys.length * cell + BH + GAP;
+  sweep.lw = L + zs.length * bw - GAP; sweep.lh = T + ws.length * bh - GAP;   // layout size; cell x, y, w, h are in these units
+  const S = sweep.scale = sweepScaleFor(sweep.lw, sweep.lh);
+  const res = Math.min(OUT, Math.max(1, Math.round(inner * S)));   // render each cell at its on-screen size
+  cv.width = Math.round(sweep.lw * S); cv.height = Math.round(sweep.lh * S);
+  g.setTransform(S, 0, 0, S, 0, 0);
+  setSweepZoom(sweep.zoom);
+  g.fillStyle = "#000"; g.fillRect(0, 0, sweep.lw, sweep.lh);
+  const font = `${cell < 90 ? 10 : 12}px ui-monospace, monospace`;
+  g.font = font; g.fillStyle = "#c9c8c2"; g.textAlign = "center";
+  // label every n-th column / row so the numbers never overlap
+  const everyX = Math.max(1, Math.ceil((cell < 90 ? 56 : 120) / cell)), everyY = Math.max(1, Math.ceil(34 / cell));
+  zs.forEach((_, bz) => xs.forEach((v, i) => {
+    if (i % everyX === 0 || i === xs.length - 1) g.fillText(cell < 90 ? fmt(kx, v) : `${kx} ${fmt(kx, v)}`, L + bz * bw + i * cell + cell / 2, 17);
+  }));
+  g.textAlign = "right";
+  if (ky !== "none") ws.forEach((_, bwi) => ys.forEach((v, j) => {
+    if (j % everyY && j !== ys.length - 1) return;
+    const yc = T + bwi * bh + BH + j * cell + cell / 2;
+    if (cell >= 34) { g.fillText(ky, L - 6, yc - 4); g.fillText(fmt(ky, v), L - 6, yc + 12); }
+    else g.fillText(fmt(ky, v), L - 6, yc + 4);
+  }));
+  g.textAlign = "left";
+  if (ky !== "none" && cell < 34) { g.fillStyle = "#e0a32e"; g.fillText(ky, 4, 17); }
+
+  // the list of cells, then render it in chunks so the page stays responsive
+  const jobs = [];
+  ws.forEach((vw, bwi) => zs.forEach((vz, bz) => {
+    const bx = L + bz * bw, by = T + bwi * bh;
+    if (outer) {
+      g.fillStyle = "#e0a32e"; g.font = "bold 12px ui-monospace, monospace";
+      g.fillText([kz !== "none" ? `${kz} ${fmt(kz, vz)}` : "", kw !== "none" ? `${kw} ${fmt(kw, vw)}` : ""].filter(Boolean).join("   "), bx + 4, by + 14);
+    }
+    ys.forEach((vy, j) => xs.forEach((vx, i) => jobs.push({ x: bx + i * cell, y: by + BH + j * cell, vx, vy, vz, vw })));
+  }));
+  g.font = font;
+  const saved = { ...P }, run = (sweep.run || 0) + 1;
+  if (tagsFrom && tagsFrom.length !== jobs.length) tagsFrom = null;
+  sweep.run = run; sweep.cells = []; sweep.base = null; sweep.tagsFrom = tagsFrom;
+  let next = 0;
+  const step = () => {
+    if (sweep.run !== run) return;                          // a newer render started
+    const t0 = performance.now();
+    while (next < jobs.length && performance.now() - t0 < 30) {
+      const { x, y, vx, vy, vz, vw } = jobs[next++];
+      Object.assign(P, spec.P);
+      P[kx] = vx; if (ky !== "none") P[ky] = vy; if (kz !== "none") P[kz] = vz; if (kw !== "none") P[kw] = vw;
+      if (spec.lockF && keysUsed.includes("fx")) P.fy = P.fx;
+      if (spec.fxContent && !keysUsed.includes("fx")) P.fx = P.fy = fxFromContent(1.0, 95);
+      drawGL(res);
+      g.drawImage(gl.canvas, 0, OUT - res, res, res, x + pad, y + pad, inner, inner);
+      // red: the fold is inside the circle (visible); amber: it folds before 100 deg, but outside the circle
+      const fold = foldAngle(K()), tRim = invert(P.rim / P.fx, K());
+      const visible = fold !== null && (isNaN(tRim) || fold <= deg(tRim));
+      // small cells: only the visible (red) folds, or amber would cover the whole grid
+      if (visible || (cell >= 40 && fold !== null && fold < 100)) {
+        // dashed, so it never looks like a solid good / bad tag frame
+        g.strokeStyle = visible ? "#d65b4a" : "#e0a32e"; g.lineWidth = cell < 40 ? 1 : 2;
+        g.setLineDash(cell < 40 ? [2, 2] : [6, 5]);
+        g.strokeRect(x + pad + 0.5, y + pad + 0.5, inner - 1, inner - 1); g.setLineDash([]);
+      }
+      // corner marks for the two sampler rejections: magenta = rim stretched past EDGE_MAX,
+      // cyan = fx hit the clamp (the disc shrinks or overflows instead of meeting the rim)
+      const tri = (cx, dir, color) => { const s = Math.max(6, cell * 0.12); g.fillStyle = color; g.beginPath(); g.moveTo(cx, y + pad); g.lineTo(cx + dir * s, y + pad); g.lineTo(cx, y + pad + s); g.fill(); };
+      if (!isNaN(tRim) && edgeStretch(K(), tRim) > EDGE_MAX) tri(x + cell - pad, -1, "#d24bd8");
+      if (spec.fxContent && !keysUsed.includes("fx")) { const ff = fxFromContent(1.0, 95, false); if (ff < V3.fx[0] || ff > V3.fx[1]) tri(x + pad, 1, "#40c4d8"); }
+      if (spec.fxContent && cell >= 90) { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x + 4, y + cell - 20, 70, 16); g.fillStyle = "#e9e8e4"; g.fillText(`fx ${P.fx.toFixed(0)}`, x + 8, y + cell - 8); }
+      const old = tagsFrom && tagsFrom[sweep.cells.length];
+      sweep.cells.push({ x, y, w: cell, h: cell, vals: { ...P }, tag: old ? old.tag : "", saved: old ? old.saved : "" });
+    }
+    Object.assign(P, saved);
+    if (next < jobs.length) {
+      $("swInfo").textContent = `rendering ${next} / ${jobs.length} cells…`;
+      requestAnimationFrame(step);
+      return;
+    }
+    drawGL();
+    // untagged copy of the grid, used to clear a cell's tag frame
+    sweep.base = document.createElement("canvas");
+    sweep.base.width = cv.width; sweep.base.height = cv.height;
+    sweep.base.getContext("2d").drawImage(cv, 0, 0);
+    sweep.cells.forEach(c => c.tag && drawTag(c));
+    sweep.tagsFrom = null;
+    sweep.note = `sweep ${keysUsed.join(" x ")}${spec.fxContent ? ", fx from content" : ""}`;
+    const capped = S < sweep.zoom * (window.devicePixelRatio || 1) - 0.01 ? " (past the sharpness limit for this grid size)" : "";
+    $("swInfo").textContent = `${sweep.cells.length} cells, ${cell} px each${capped}. Click: neutral → good → bad → neutral. Shift-click: load into sliders. ` +
+      `Dashed red = fold visible inside the circle; dashed amber = folds before 100° but outside it. ` +
+      `Magenta corner = rim stretched past ${EDGE_MAX}; cyan corner = fx hit the ${V3.fx[0]}–${V3.fx[1]} clamp (both rejected by the v3 sampler).`;
+    sweepTally();
+  };
+  step();
+}
+function drawTag(c) {
+  const g = $("sweep").getContext("2d"), S = sweep.scale;
+  g.drawImage(sweep.base, c.x * S, c.y * S, c.w * S, c.h * S, c.x, c.y, c.w, c.h);
+  if (!c.tag) return;
+  const lw = Math.max(3, Math.round(c.w * 0.03)), inset = lw + 1;
+  g.strokeStyle = c.tag === "good" ? "#3fae6a" : "#d65b4a"; g.lineWidth = lw;
+  g.strokeRect(c.x + inset, c.y + inset, c.w - 2 * inset, c.h - 2 * inset);
+  g.fillStyle = g.strokeStyle; g.font = `bold ${c.w < 90 ? 10 : 13}px system-ui`;
+  g.fillText(c.w < 90 ? c.tag[0].toUpperCase() : c.tag.toUpperCase(), c.x + inset + 4, c.y + inset + 13);
+}
+function sweepTally() {
+  const n = t => sweep.cells.filter(c => c.tag === t).length;
+  const unsaved = sweep.cells.filter(c => c.tag && c.tag !== c.saved).length;
+  $("swTally").textContent = sweep.cells.length
+    ? `${n("good")} good, ${n("bad")} bad, ${n("")} neutral${unsaved ? ` (${unsaved} not saved yet)` : ""}` : "";
+}
+function sweepCellAt(e) {
+  const r = $("sweep").getBoundingClientRect();
+  const x = (e.clientX - r.left) * sweep.lw / r.width, y = (e.clientY - r.top) * sweep.lh / r.height;
+  return sweep.cells.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
+}
+$("sweep").addEventListener("mousemove", e => {
+  const c = sweepCellAt(e);
+  $("sweep").title = c ? KEYS.slice(0, 6).map(k => `${k} ${fmt(k, c.vals[k])}`).join("  ") : "";
+});
+$("sweep").addEventListener("click", e => {
+  const c = sweepCellAt(e);
+  if (!c || !sweep.base) return;          // still rendering
+  if (e.shiftKey) { Object.assign(P, c.vals); syncInputs(); return; }
+  c.tag = { "": "good", good: "bad", bad: "" }[c.tag];
+  drawTag(c); sweepTally();
+});
+$("swSave").onclick = () => {
+  // one record per tagged cell; a cell already saved with the same tag is not saved twice
+  const todo = sweep.cells.filter(c => c.tag && c.tag !== c.saved);
+  if (!todo.length) { sweepTally(); $("swTally").textContent += " · nothing new to save"; return; }
+  const keep = { ...P }, note = $("note").value;
+  for (const c of todo) {
+    Object.assign(P, c.vals); $("note").value = sweep.note; record(c.tag); c.saved = c.tag;
+  }
+  Object.assign(P, keep); $("note").value = note;
+  sweepTally();
+  $("swTally").textContent += ` · saved ${todo.length} to records`;
+};
+// display zoom; after zooming in, the grid is re-rendered at the new size so small cells stay sharp
+sweep.zoom = 1; sweep.lw = 1100; sweep.lh = 200;
+function setSweepZoom(z, ax, ay) {   // ax, ay: point in the wrapper (client px) that stays put
+  const cv = $("sweep"), wrap = $("sweepWrap");
+  z = Math.min(8, Math.max(0.1, z));
+  const r = wrap.getBoundingClientRect();
+  ax = ax ?? r.width / 2; ay = ay ?? r.height / 2;
+  const sx = (wrap.scrollLeft + ax) / sweep.zoom, sy = (wrap.scrollTop + ay) / sweep.zoom;   // layout px under the anchor
+  sweep.zoom = z;
+  cv.style.width = sweep.lw * z + "px"; cv.style.height = sweep.lh * z + "px";
+  wrap.scrollLeft = sx * z - ax; wrap.scrollTop = sy * z - ay;
+  $("swZoomVal").textContent = Math.round(z * 100) + "%";
+  clearTimeout(sweep.sharpTimer);
+  sweep.sharpTimer = setTimeout(sweepSharpen, 300);
+}
+function sweepSharpen() {
+  if (!sweep.spec) return;
+  const want = sweepScaleFor(sweep.lw, sweep.lh);
+  // sharper needed, or far more pixels than needed (frees memory, faster tagging)
+  if (want > sweep.scale * 1.1 || want < sweep.scale / 2.5) drawSweep(sweep.spec, sweep.base ? sweep.cells : sweep.tagsFrom);
+}
+$("swZoomIn").onclick = () => setSweepZoom(sweep.zoom * 1.25);
+$("swZoomOut").onclick = () => setSweepZoom(sweep.zoom / 1.25);
+$("swZoom1").onclick = () => setSweepZoom(1);
+$("swZoomFit").onclick = () => setSweepZoom(($("sweepWrap").clientWidth - 2) / sweep.lw);
+$("sweepWrap").addEventListener("wheel", e => {
+  if (!e.ctrlKey) return;                 // plain wheel keeps scrolling
+  e.preventDefault();
+  const r = $("sweepWrap").getBoundingClientRect();
+  setSweepZoom(sweep.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+$("swGo").onclick = renderSweep;
+$("swPng").onclick = () => {
+  const a = document.createElement("a");
+  a.href = $("sweep").toDataURL("image/png"); a.download = `sweep_${$("swX").value}_${$("swY").value}.png`; a.click();
+};
+
+buildSliders(); syncInputs(); drawRecords();
+</script>
+</body>
+</html>
