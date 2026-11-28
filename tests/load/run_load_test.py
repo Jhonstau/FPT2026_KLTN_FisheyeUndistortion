@@ -2,7 +2,7 @@
 
     .venv/Scripts/python.exe tests/load/run_load_test.py --host http://127.0.0.1:8501 --users 10,50,100,200 --time 60s
 
-Writes Pipeline/outputs/loadtest/<users>_stats.csv per step and Pipeline/outputs/loadtest/summary.md.
+Writes outputs/loadtest/<users>_stats.csv per step and outputs/loadtest/summary.md.
 The dashboard must already be running (with a video playing, so the processing loop competes for the machine).
 """
 import argparse
@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "Pipeline" / "outputs" / "loadtest"
+OUT = ROOT / "outputs" / "loadtest"
 LOCUST = Path(sys.executable).with_name("locust.exe" if sys.platform == "win32" else "locust")
 
 

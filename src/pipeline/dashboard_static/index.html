@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fisheye ADAS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232A835F'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+<!-- ================================================================ top bar -->
+<header class="topbar">
+  <a class="brand" href="/" title="Fisheye ADAS home">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg></span>
+    <span class="brand-name">Fisheye<b>ADAS</b></span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button class="chip" role="tab" aria-selected="true" data-tab="live">Live</button>
+    <button class="chip" role="tab" aria-selected="false" data-tab="history">Saved frames</button>  </nav>
+  <div class="top-right">
+    <span class="status" id="status" data-state="loading" title=""><i></i><span id="status-text">Loading</span></span>
+    <button class="icon-btn" id="theme-btn" type="button" title="Switch light / dark theme" aria-label="Switch theme">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<!-- ================================================================ LIVE -->
+<section id="tab-live" class="watch">
+  <aside class="rail rail-left">
+    <div class="card">
+      <div class="card-head"><h2>Source</h2></div>
+      <div class="chips" id="src-kinds">
+        <button class="chip" data-kind="sample" aria-pressed="true">Sample</button>
+        <button class="chip" data-kind="upload" aria-pressed="false">Upload</button>
+        <button class="chip" data-kind="file" aria-pressed="false">File path</button>
+        <button class="chip" data-kind="camera" aria-pressed="false">Camera</button>
+        <button class="chip" data-kind="url" aria-pressed="false">Stream</button>
+      </div>
+      <div class="src-row" id="src-row">
+        <input class="text-in" id="src-spec" type="text" spellcheck="false" autocomplete="off" aria-label="Source">
+        <label class="drop" id="src-drop" hidden>Drop a video or image, or click to choose<input type="file" id="src-file" accept="video/*,image/*" hidden></label>
+        <button class="pill-btn red" id="src-open" type="button">Open</button>
+      </div>
+      <div class="err" id="src-err" hidden></div>
+      <div class="src-info">
+        <img class="thumb" id="src-thumb" alt="Current input frame" data-stream="/stream/source">
+        <dl class="kv">
+          <dt>Name</dt><dd id="s-name">–</dd>
+          <dt>Size</dt><dd id="s-size">–</dd>
+          <dt>Rate</dt><dd id="s-fps">–</dd>
+          <dt>Length</dt><dd id="s-len">–</dd>
+          <dt>Device</dt><dd id="m-device">–</dd>
+        </dl>
+      </div>
+    </div>
+
+    <details class="card fold" id="lens-card" open>
+      <summary class="card-head"><h2>Lens estimate</h2><span class="muted" id="lens-sub">–</span><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></summary>
+      <div class="lens-body">
+        <canvas id="lens-chart" height="120"></canvas>
+        <p class="cap">Image radius (pixels, 640 frame) against ray angle (degrees)</p>
+        <table class="params" id="params"><tbody><tr><td class="muted">Open a source to estimate the lens.</td></tr></tbody></table>
+      </div>
+    </details>
+
+  </aside>
+
+  <div class="primary">
+    <!-- player -->
+    <div class="player" id="player" data-view="compare" tabindex="0">
+      <div class="screens" id="screens">
+        <figure class="screen" data-k="fisheye">
+          <img data-stream="/stream/fisheye" alt="Detections on the fisheye frame">
+          <figcaption><span class="tag fish">A</span>Fisheye input</figcaption>
+          <span class="badge" id="badge-fisheye"></span>
+        </figure>
+        <figure class="screen" data-k="undistorted">
+          <img data-stream="/stream/undistorted" alt="Detections on the undistorted frame">
+          <figcaption><span class="tag und">B</span>Undistorted input</figcaption>
+          <span class="badge" id="badge-undistorted"></span>
+        </figure>
+      </div>
+      <div class="cover" id="cover">
+        <div class="cover-card">
+          <p class="cover-title" id="cover-title">No video open</p>
+          <p class="cover-sub" id="cover-sub">Open the sample street video, or choose a file, image, camera or stream on the right.</p>
+          <button class="pill-btn red" id="cover-open" type="button">Open sample video</button>
+        </div>
+      </div>
+      <button class="big-play" id="big-play" type="button" aria-label="Play" hidden>
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+
+      <!-- control bar -->
+      <div class="controls" id="controls">
+        <div class="progress" id="progress">
+          <input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Video position">
+        </div>
+        <div class="bar">
+          <button class="ctl" id="play" type="button" aria-label="Play" title="Play (k)" disabled>
+            <svg id="ico-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="ico-pause" viewBox="0 0 24 24" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          </button>
+          <span class="time"><span id="t-now">0:00</span><span id="t-sep"> / </span><span id="t-len">0:00</span></span>
+          <span class="live" id="live-tag" hidden><i></i>LIVE</span>
+          <span class="grow"></span>
+          <div class="view-switch" id="view-seg" role="group" aria-label="Detectors run on">
+            <button data-v="fisheye" title="Fisheye only (1)">A</button>
+            <button data-v="compare" title="Both side by side (2)">A|B</button>
+            <button data-v="undistorted" title="Undistorted only (3)">B</button>
+          </div>
+          <button class="ctl" id="warn-btn" type="button" title="Warnings on / off (w)" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zm1 13h-2v2h2v-2zm0-6h-2v5h2v-5z"/></svg>
+          </button>
+          <button class="ctl" id="gear" type="button" title="Settings" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+          </button>
+          <button class="ctl" id="theater" type="button" title="Theatre mode (t)">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button class="ctl" id="fullscreen" type="button" title="Full screen (f)">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- settings menu (gear) -->
+      <div class="menu" id="menu" hidden role="menu"></div>
+    </div>
+
+    <!-- title, details and the capture / export section -->
+    <div class="title-row">
+      <div>
+        <h1 class="title" id="title">No video open</h1>
+        <div class="meta-line" id="meta-line">Open a source to start</div>
+      </div>
+    </div>
+    <section class="toolbar" aria-label="Capture and export">
+      <div class="tool-group">
+        <span class="tg-label">Capture</span>
+        <div class="tools">
+          <button class="tool" id="save-frame" type="button" title="Save the frame on screen with what the models predicted; you can add the correct answer">
+            <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M4 7h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg></span>
+            <span class="t-text"><b>Save frame</b><small id="save-sub">to the saved frames</small></span>
+          </button>
+          <button class="tool rec" id="rec" type="button" aria-pressed="false" title="Record the processed video (both inputs side by side)">
+            <span class="t-ico rec-ring"><i></i></span>
+            <span class="t-text"><b id="rec-label">Record</b><small id="rec-sub">processed video</small></span>
+          </button>
+        </div>
+      </div>
+      <div class="tool-group grow">
+        <span class="tg-label">Recordings</span>
+        <div class="recs" id="recs"><span class="muted small">None yet</span></div>
+      </div>
+      <div class="tool-group">
+        <span class="tg-label">Export</span>
+        <div class="tools dropdown">
+          <button class="tool compact" id="more-btn" type="button" aria-haspopup="true" title="Downloads and more">
+            <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M12 3v10.6l3.3-3.3 1.4 1.4L11 17.4l-5.7-5.7 1.4-1.4L10 13.6V3h2zM5 19h14v2H5z" transform="translate(1 0)"/></svg></span>
+            <span class="t-text"><b>Download</b><small>logs, data</small></span>
+          </button>
+          <div class="dd-menu" id="more-menu" hidden>
+            <a href="/download/log.csv">Per-frame log (CSV)</a>
+            <a href="/download/segments.csv">Change register (CSV)</a>
+            <a href="/download/history.json">Saved frames (JSON)</a>
+            <a href="/metrics" target="_blank" rel="noopener">Prometheus metrics</a>
+            <button type="button" id="reset">Reset statistics</button>
+          </div>
+        </div>
+      </div>
+    
+</section>
+
+
+    <!-- description box: collapsed summary, expands to every statistic -->
+    <div class="desc" id="desc">
+      <div class="desc-summary" id="desc-summary">Statistics appear here once the video plays.</div>
+      <div class="desc-more" id="desc-more" hidden>
+        <div class="block">
+          <div class="block-head"><h3>Fisheye vs undistorted</h3>
+            <div class="seg" id="win-seg">
+              <button data-v="segment" aria-pressed="true" title="Since the last change of any setting">Current setting</button>
+              <button data-v="window" aria-pressed="false">Last 10 s</button>
+              <button data-v="session" aria-pressed="false">Whole session</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="tbl" id="cmp-table">
+            <thead><tr><th>Measure (mean per frame unless stated)</th><th><i class="sw fish"></i>Fisheye</th><th><i class="sw und"></i>Undistorted</th><th>Undistorted − fisheye</th></tr></thead>
+            <tbody></tbody></table></div>
+          <p class="note">No ground truth exists for these videos: this table counts detections and their confidence. It does not measure accuracy. Use Correct / Wrong to collect labelled examples.</p>
+        </div>
+        <div class="block">
+          <div class="block-head"><h3>Throughput on this machine</h3><span class="muted" id="prec-note"></span></div>
+          <div class="tiles">
+            <div class="tile"><b class="num" id="k-fps">–</b><span>frames per second</span><small id="k-fps-d"></small></div>
+            <div class="tile"><b class="num" id="k-ms">–</b><span>ms per frame</span><small>all stages</small></div>
+            <div class="tile"><b class="num" id="k-frames">–</b><span>frames processed</span><small>this session</small></div>
+            <div class="tile"><b class="num" id="k-drop">–</b><span>frames skipped</span><small>to keep up with real time</small></div>
+          </div>
+          <div class="stage-bars" id="stages"></div>
+        </div>
+        <div class="block">
+          <div class="block-head"><h3>Last 60 seconds</h3>
+            <div class="legend"><span><i class="ln" style="background:var(--fish)"></i>Fisheye</span><span><i class="ln" style="background:var(--und)"></i>Undistorted</span><span><i class="mk"></i>Setting change</span></div>
+          </div>
+          <div class="charts">
+            <div class="chart"><p>Vehicle detections <small>per frame, before tracking</small></p><canvas data-f="dets" height="140"></canvas></div>
+            <div class="chart"><p>Confirmed tracks <small>after OC-SORT</small></p><canvas data-f="tracks" height="140"></canvas></div>
+            <div class="chart"><p>Lanes detected <small>per frame</small></p><canvas data-f="lanes" height="140"></canvas></div>
+            <div class="chart"><p>Detection confidence <small>mean per frame</small></p><canvas data-f="det_conf" height="140"></canvas></div>
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-head"><h3>Change register</h3><span class="muted">one row per setting; statistics for the frames processed under it</span></div>
+          <div class="table-wrap"><table class="tbl" id="seg-table">
+            <thead><tr>
+              <th>No.</th><th style="text-align:left">Change</th><th>Time</th><th>Video (s)</th><th>Frames</th>
+              <th><i class="sw fish"></i>Detections</th><th><i class="sw und"></i>Detections</th>
+              <th><i class="sw fish"></i>Lanes</th><th><i class="sw und"></i>Lanes</th>
+              <th><i class="sw fish"></i>Ego lane %</th><th><i class="sw und"></i>Ego lane %</th>
+              <th><i class="sw fish"></i>New IDs / min</th><th><i class="sw und"></i>New IDs / min</th>
+            </tr></thead><tbody></tbody></table></div>
+        </div>
+        <p class="keys"><kbd>Space</kbd>/<kbd>K</kbd> play · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> fisheye / both / undistorted · <kbd>W</kbd> warnings · <kbd>T</kbd> theatre · <kbd>F</kbd> full screen · <kbd>Esc</kbd> close menus</p>
+      </div>
+      <button class="desc-toggle" id="desc-toggle" type="button">...more</button>
+    </div>
+  </div>
+
+  <aside class="rail rail-right">
+    <div class="card">
+      <div class="card-head"><h2>Saved frames</h2><button class="link" type="button" id="see-all">See all</button></div>
+      <div class="up-next" id="side-history"><p class="muted small">Nothing saved yet. Use Save frame under the video.</p></div>
+    </div>
+  </aside>
+</section>
+
+<!-- ================================================================ HISTORY -->
+<section id="tab-history" class="page" hidden>
+  <div class="page-head">
+    <h1>Saved frames</h1>
+    <div class="stat-chips" id="fb-summary"></div>
+  </div>
+  <div class="chips" id="hist-filter">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="truth" aria-pressed="false">With correct answer</button>
+    <button class="chip" data-f="notruth" aria-pressed="false">Without</button>
+  </div>
+  <div class="grid" id="hist-grid"></div>
+</section>
+
+</main>
+
+<!-- ================================================================ feedback dialog -->
+<dialog class="dlg" id="fb-dlg">
+  <form method="dialog" id="fb-form">
+    <h2 id="fb-title">Save this frame</h2>
+    <img class="dlg-img" id="fb-img" alt="">
+    <p class="muted small" id="fb-pred"></p>
+    <fieldset>
+      <legend>Which input</legend>
+      <div class="seg" id="fb-view">
+        <button type="button" data-v="" aria-pressed="true">Everything on screen</button>
+        <button type="button" data-v="fisheye" aria-pressed="false">Fisheye</button>
+        <button type="button" data-v="undistorted" aria-pressed="false">Undistorted</button>
+      </div>
+    </fieldset>
+    <fieldset id="fb-truth">
+      <legend>Correct answer (optional, used as ground truth)</legend>
+      <div class="truth-row">
+        <label>Warning level
+          <select id="t-level"><option value="">–</option><option>SAFE</option><option>CAUTION</option><option>DANGER</option></select></label>
+        <label>Lanes <input type="number" id="t-lanes" min="0" max="20" placeholder="–"></label>
+        <label>Vehicles <input type="number" id="t-veh" min="0" max="200" placeholder="–"></label>
+      </div>
+    </fieldset>
+    <label class="block-label">Note<textarea id="fb-note" rows="2" placeholder="What is right or wrong in this frame?"></textarea></label>
+    <div class="dlg-actions">
+      <button class="pill-btn danger" type="button" id="fb-delete" hidden>Delete</button>
+      <span class="grow"></span>
+      <button class="pill-btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="pill-btn red" type="button" id="fb-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+<div class="tooltip" id="tooltip" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

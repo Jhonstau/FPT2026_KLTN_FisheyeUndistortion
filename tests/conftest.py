@@ -1,11 +1,11 @@
-"""Shared test setup: make Pipeline/ and the repo root importable, and skip GPU / checkpoint tests when absent."""
+"""Shared test setup: make src/ and src/pipeline/ importable, and skip GPU / checkpoint tests when absent."""
 import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-for p in (ROOT / "Pipeline", ROOT):
+for p in (ROOT / "src", ROOT / "src" / "pipeline"):     # src/pipeline first: "pipeline" is the module
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 

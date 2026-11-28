@@ -7,7 +7,7 @@
 #   Prometheus  http://localhost:9090
 #   Grafana     http://localhost:3000        (dashboard "Fisheye ADAS"; viewer without login, admin / admin to edit)
 #
-# Before the first start, put the model checkpoints in place (they are not in git, see README "Checkpoints") and,
+# Before the first start, download the model checkpoints (python scripts/download_models.py, see README) and,
 # optionally, a sample video at media/sample.mp4. Without checkpoints the dashboard still starts and reports the
 # missing file on the page and on /api/health (HTTP 503).
 
@@ -24,14 +24,11 @@ services:
     environment:
       DASHBOARD_SAMPLE_VIDEO: /app/media/sample.mp4
     volumes:
-      # checkpoints, read-only, from the repository folder
-      - ./Pipeline/models:/app/Pipeline/models:ro
-      - ./FisheyeDistortion/models/kout:/app/FisheyeDistortion/models/kout:ro
-      - ./LaneDetection/LaneDetection_baseline/kaggle_upload/fetched:/app/LaneDetection/LaneDetection_baseline/kaggle_upload/fetched:ro
-      - ./ObjectDetection/kaggle_upload/fetched:/app/ObjectDetection/kaggle_upload/fetched:ro
+      # checkpoints (models/<name>/<name>.pt), read-only, from the repository folder
+      - ./models:/app/models:ro
       - ./media:/app/media:ro
       # saved frames, feedback, uploads and recordings survive restarts
-      - dashboard-data:/app/Pipeline/outputs
+      - dashboard-data:/app/outputs
     restart: unless-stopped
 
   prometheus:

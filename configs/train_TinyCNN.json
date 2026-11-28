@@ -1,0 +1,18 @@
+{
+  "variant": "tinycnn224_v3D",
+  "model_name": "tinycnn",
+  "width": 1.5,
+  "img_size": 224,
+  "batch": 64,
+  "epochs": 60,
+  "lr": 0.0003,
+  "wd": 0.05,
+  "warmup_epochs": 2,
+  "patience": 12,
+  "num_workers": 2,
+  "seed": 42,
+  "loss": "huber",
+  "lr_head": null,
+  "data_subdir": "D",
+  "time_budget_h": 11.0
+}

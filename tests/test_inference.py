@@ -17,11 +17,12 @@ def predictor():
 
 def street_frame():
     import cv2
-    video = P.PROJECT_ROOT / "FisheyeDistortion" / "Street Video 1_rot20ccw.mp4"
+    video = P.PROJECT_ROOT / "media" / "sample.mp4"
     if not video.exists():
-        pytest.skip("street video not present")
+        pytest.skip("media/sample.mp4 not present")
     cap = cv2.VideoCapture(str(video))
-    cap.set(cv2.CAP_PROP_POS_FRAMES, 3000)
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, min(3000, n // 2))
     ok, fr = cap.read()
     side = min(fr.shape[:2])
     return cv2.resize(fr[:, :side], (640, 640))[256:]

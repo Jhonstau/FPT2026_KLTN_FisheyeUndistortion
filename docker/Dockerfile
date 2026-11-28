@@ -1,4 +1,4 @@
-# Dashboard image for the fisheye driving-assistance pipeline (Pipeline/dashboard.py).
+# Dashboard image for the fisheye driving-assistance pipeline (src/pipeline/dashboard.py).
 #
 # The image holds the code and the Python libraries only. Model checkpoints (*.pt) and the sample video are not in
 # git, so docker-compose.yml mounts them read-only from the repository folder at run time.
@@ -40,7 +40,7 @@ RUN pip install -r /tmp/requirements-dashboard.txt \
 # code + small result files only (see .dockerignore)
 COPY . /app
 
-RUN mkdir -p /app/.cache /app/Pipeline/outputs /app/media
+RUN mkdir -p /app/.cache /app/outputs /app/media /app/models
 
 EXPOSE 8501
 
@@ -48,4 +48,4 @@ EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/api/health')" || exit 1
 
-CMD ["python", "Pipeline/dashboard.py", "--host", "0.0.0.0", "--port", "8501", "--no-browser"]
+CMD ["python", "src/pipeline/dashboard.py", "--host", "0.0.0.0", "--port", "8501", "--no-browser"]

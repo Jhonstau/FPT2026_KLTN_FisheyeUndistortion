@@ -1,0 +1,16 @@
+{
+  "run_name": "MobileViTv2-0.75 run_5",
+  "model_name": "mobilevitv2_075.cvnets_in1k",
+  "img_size": 224,
+  "batch": 64,
+  "epochs": 150,
+  "lr": 0.0003,
+  "lr_head": 0.003,
+  "wd": 0.05,
+  "warmup_epochs": 3,
+  "patience": 30,
+  "seed": 42,
+  "data_subdir": "D",
+  "train_stop_h": 11.25,
+  "hard_stop_h": 11.5
+}

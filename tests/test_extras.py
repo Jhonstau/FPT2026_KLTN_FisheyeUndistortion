@@ -1,4 +1,4 @@
-"""Feedback / history store and Prometheus rendering (Pipeline/dashboard_extras.py)."""
+"""Feedback / history store and Prometheus rendering (src/pipeline/dashboard_extras.py)."""
 import pytest
 
 import dashboard_extras as dx

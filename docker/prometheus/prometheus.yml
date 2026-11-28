@@ -1,4 +1,4 @@
-# Prometheus scrapes the dashboard's /metrics endpoint (Pipeline/dashboard_extras.py renders it).
+# Prometheus scrapes the dashboard's /metrics endpoint (src/pipeline/dashboard_extras.py renders it).
 global:
   scrape_interval: 5s
   evaluation_interval: 15s

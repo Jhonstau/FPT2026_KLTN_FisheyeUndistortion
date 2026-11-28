@@ -1,4 +1,4 @@
-# Runtime dependencies of the dashboard (Pipeline/dashboard.py), pinned to the versions it was tested with.
+# Runtime dependencies of the dashboard (src/pipeline/dashboard.py), pinned to the versions it was tested with.
 # torch / torchvision are installed first from the PyTorch index (CPU or CUDA build), see docker/Dockerfile.
 flask==3.1.1
 waitress==3.0.2

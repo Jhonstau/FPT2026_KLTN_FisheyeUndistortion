@@ -1,4 +1,4 @@
-"""Unit tests for the rule-based warning module (Pipeline/warning/risk_assessment.py). No models needed."""
+"""Unit tests for the rule-based warning module (src/pipeline/warning/risk_assessment.py). No models needed."""
 import numpy as np
 import pytest
 

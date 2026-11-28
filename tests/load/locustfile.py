@@ -5,9 +5,9 @@ now and then opens the saved-prediction list, changes a setting, and Prometheus 
 The MJPEG video streams are not part of the test: they are one long-lived connection per tab and their cost is the
 processing loop, which runs once whatever the number of viewers.
 
-    # with the dashboard running on :8501 (python Pipeline/dashboard.py --no-browser --open sample)
+    # with the dashboard running on :8501 (python src/pipeline/dashboard.py --no-browser --open sample)
     .venv/Scripts/locust -f tests/load/locustfile.py --host http://127.0.0.1:8501 \\
-        --headless -u 100 -r 20 -t 60s --csv Pipeline/outputs/loadtest/u100
+        --headless -u 100 -r 20 -t 60s --csv outputs/loadtest/u100
     # or: python tests/load/run_load_test.py   (runs 10 / 50 / 100 / 200 users and writes a summary table)
 """
 import random

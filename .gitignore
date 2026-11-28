@@ -6,13 +6,13 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 
-# checkpoints: published separately (see CHECKPOINTS.md); remove this line to commit them instead
+# checkpoints: published on Hugging Face Hub, fetched with scripts/download_models.py (see README)
 *.pt
 *.pth
 *.onnx
 
-# runtime output of the dashboard, benchmark and load test
-Pipeline/outputs/
+# runtime output of the dashboard, evaluation and load test
+outputs/
 .cache/
 
 # videos (sample video for the dashboard goes to media/sample.mp4)

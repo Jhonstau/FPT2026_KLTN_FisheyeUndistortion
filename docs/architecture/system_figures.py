@@ -1,8 +1,8 @@
 """System figures (architecture and sequence diagram): deployment architecture and the sequence of one session.
 
-    .venv/Scripts/python.exe docs/architecture/system_figures.py   # writes docs/architecture/figures/*.png
+    python docs/architecture/system_figures.py   # writes docs/architecture/figures/*.png
 
-Block names follow docker-compose.yml, Pipeline/dashboard.py and Pipeline/dashboard_engine.py.
+Block names follow docker-compose.yml, src/pipeline/dashboard.py and src/pipeline/dashboard_engine.py.
 """
 from pathlib import Path
 
@@ -51,7 +51,7 @@ def architecture():
     ax.set_ylim(0, 10)
     ax.axis("off")
 
-    box(ax, 0.3, 6.6, 3.0, 2.2, "Web browser", ["HTML, CSS, JavaScript page", "Live, Saved frames,", "Model comparison"],
+    box(ax, 0.3, 6.6, 3.0, 2.2, "Web browser", ["HTML, CSS, JavaScript page", "Live and Saved frames tabs"],
         edge=GREEN, fill=GREEN_BG)
     box(ax, 0.3, 3.4, 3.0, 2.0, "Video sources", ["sample video, uploaded file,", "USB camera, RTSP stream"],
         edge=GREEN, fill=GREEN_BG)
@@ -60,7 +60,7 @@ def architecture():
     box(ax, 4.5, 7.1, 6.6, 1.8, "HTTP server (waitress) and REST API (Flask)",
         ["/api/state, /api/open, /api/control, /api/feedback, /api/history", "/stream (MJPEG), /metrics, /api/docs"])
     box(ax, 4.5, 3.0, 6.6, 3.6, "Processing engine (background thread)", [], edge=ORANGE, fill=ORANGE_BG)
-    sub = [("Lens estimation", "our model, once per video"), ("Undistortion", "cv2.remap, every frame"),
+    sub = [("Lens estimation", "MobileViTv2, once per video"), ("Undistortion", "cv2.remap, every frame"),
            ("Detection", "YOLO26n, BezierLaneNet"), ("Tracking and warnings", "OC-SORT, rule module")]
     for i, (t, s) in enumerate(sub):
         xx = 4.75 + (i % 2) * 3.2
@@ -100,8 +100,8 @@ def sequence():
         (1, 2, "POST /api/open {kind, spec}", False),
         (2, 3, "open the video, start the thread", False),
         (2, 1, "200 OK", True),
-        (3, 4, "our model on 40 sampled frames", False),
-        (4, 3, "12 radii per frame; median curve, 8 lens parameters", True),
+        (3, 4, "MobileViTv2 on 40 sampled frames", False),
+        (4, 3, "lens per frame; median curve, 8 lens parameters", True),
         (3, 3, "build the undistortion map once", False),
         ("loop", "for every frame"),
         (3, 3, "read the frame, cv2.remap", False),
