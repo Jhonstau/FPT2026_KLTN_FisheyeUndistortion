@@ -6,7 +6,7 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 
-# checkpoints: published on Hugging Face Hub, fetched with scripts/download_models.py (see README)
+# checkpoints: attached to the GitHub release models-v1, fetched with scripts/download_models.py (see README)
 *.pt
 *.pth
 *.onnx

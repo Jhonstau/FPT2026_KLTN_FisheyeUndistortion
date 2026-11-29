@@ -30,16 +30,19 @@ Lens results are on the test split of the synthetic fisheye dataset (4,480 image
 | `tests/` | unit, API and model tests (`pytest`), load test (`tests/load/`) |
 | `docker/`, `docker-compose.yml`, `docker-compose.gpu.yml` | dashboard image, Prometheus and Grafana configuration |
 | `docs/` | architecture figures, evidence (test and load-test reports, screenshots) |
-| `scripts/` | download and upload of the checkpoints (Hugging Face Hub) |
+| `scripts/` | download and upload of the checkpoints (GitHub release) |
 
 ## 1. Get the checkpoints
 
-The checkpoints are stored on Hugging Face Hub: https://huggingface.co/Jhonstau/FPT2026_KLTN_FisheyeUndistortion
+The checkpoints are attached to the GitHub release `models-v1`:
+https://github.com/Jhonstau/FPT2026_KLTN_FisheyeUndistortion/releases/tag/models-v1
 
 ```bash
-pip install huggingface_hub
 python scripts/download_models.py        # -> models/MobileViTv2/MobileViTv2.pt, models/InceptionV3/InceptionV3.pt, ...
 ```
+
+The script needs only the Python standard library and checks every file against its SHA-256 hash. The files can
+also be downloaded by hand from the release page and put in `models/<name>/<name>.pt`.
 
 | Model | File |
 |---|---|
@@ -94,7 +97,7 @@ Python 3.11 or 3.12. Install PyTorch for your machine first, then the rest:
 python -m venv .venv
 .venv/Scripts/pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124   # or /whl/cpu
 .venv/Scripts/pip install -r docker/requirements-dashboard.txt
-.venv/Scripts/pip install pytest scikit-image huggingface_hub locust ruff
+.venv/Scripts/pip install pytest scikit-image locust ruff
 
 .venv/Scripts/python.exe src/pipeline/dashboard.py                              # dashboard at http://127.0.0.1:8501
 .venv/Scripts/python.exe src/pipeline/app.py media/sample.mp4 outputs/out.mp4   # pipeline on one video

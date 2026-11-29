@@ -1,17 +1,8 @@
----
-license: mit
-tags:
-  - fisheye
-  - camera-calibration
-  - lane-detection
-  - object-detection
-library_name: pytorch
----
-
 # Checkpoints: fisheye lens estimation and driver warning pipeline
 
 Checkpoints and result files of the FPT University capstone project "Learning Fisheye Lens Parameters for Image
-Undistortion in a Driver Warning Pipeline". Code: https://github.com/Jhonstau/FPT2026_KLTN_FisheyeUndistortion
+Undistortion in a Driver Warning Pipeline". The `<name>.pt` files are not in git: they are attached to the GitHub
+release https://github.com/Jhonstau/FPT2026_KLTN_FisheyeUndistortion/releases/tag/models-v1
 
 Each folder holds one model; every file is named after its model.
 
