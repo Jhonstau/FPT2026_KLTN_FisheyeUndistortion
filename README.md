@@ -12,10 +12,13 @@ lane-departure warnings.
 | Lens estimation | MobileViTv2 | proposed | 2.48 M | grid error 5.13 pixels, PSNR 22.44 dB, SSIM 0.746 |
 | Lens estimation | Inception-V3 | baseline | 21.80 M | grid error 6.14 pixels, PSNR 21.94 dB, SSIM 0.736 |
 | Lens estimation | TinyCNN | baseline | 0.29 M | grid error 9.05 pixels, PSNR 20.71 dB, SSIM 0.717 |
+| Lens estimation | MobileViTv2 without attention | ablation | 1.84 M | grid error 5.40 pixels, PSNR 22.22 dB, SSIM 0.741 |
 | Lane detection | BezierLaneNet, ResNet-18 | pipeline | 4.25 M | F1 0.845 (TuSimple, CULane, CurveLanes) |
 | Road users | YOLO26n | pipeline | 2.38 M | mAP50 0.630, mAP50-95 0.391 |
 
-Lens results are on the test split of the synthetic fisheye dataset (4,480 images).
+Lens results are on the test split of the synthetic fisheye dataset (4,480 images). The ablation model is MobileViTv2
+with the self-attention of its 9 transformer blocks removed and every other setting unchanged; it is not offered in
+the dashboard.
 
 ## Repository layout
 
@@ -49,6 +52,7 @@ also be downloaded by hand from the release page and put in `models/<name>/<name
 | MobileViTv2 (lens, proposed, used by the pipeline) | `models/MobileViTv2/MobileViTv2.pt` |
 | Inception-V3 (lens, baseline) | `models/InceptionV3/InceptionV3.pt` |
 | TinyCNN (lens, baseline) | `models/TinyCNN/TinyCNN.pt` |
+| MobileViTv2 without attention (lens, ablation) | `models/MobileViTv2_NoAttention/MobileViTv2_NoAttention.pt` |
 | BezierLaneNet ResNet-18 (lanes) | `models/BezierLaneNet/BezierLaneNet.pt` |
 | YOLO26n (road users) | `models/YOLO26n/YOLO26n.pt` |
 
@@ -117,7 +121,7 @@ python tests/load/run_load_test.py --users 10,50,100,200,400 --time 45s    # wit
 | File | Covers |
 |---|---|
 | `tests/test_risk_assessment.py` | warning rules |
-| `tests/test_lens_models.py` | lens curve least-squares layer, TinyCNN shape and size, the three lens checkpoints |
+| `tests/test_lens_models.py` | lens curve least-squares layer, TinyCNN shape and size, the four lens checkpoints |
 | `tests/test_extras.py` | feedback store, Prometheus format |
 | `tests/test_api.py` | every HTTP endpoint with a stub engine; every route documented in `openapi.json` |
 | `tests/test_inference.py` | lane and vehicle checkpoints, FP16 against FP32 |
@@ -152,6 +156,7 @@ All models were trained on Kaggle (NVIDIA Tesla T4), seed 42. The configuration 
 | MobileViTv2 | `src/undistortion/train/train_MobileViTv2.py` | `configs/train_MobileViTv2.json` |
 | Inception-V3 | `src/undistortion/train/train_InceptionV3.ipynb` | `configs/train_InceptionV3.json` |
 | TinyCNN | `src/undistortion/train/train_TinyCNN.ipynb` | `configs/train_TinyCNN.json` |
+| MobileViTv2 without attention | `src/undistortion/train/train_MobileViTv2_NoAttention.py` | `configs/train_MobileViTv2_NoAttention.json` |
 | BezierLaneNet | `src/lane_detection/data/prep_*.ipynb`, then `src/lane_detection/train/train_BezierLaneNet.ipynb` | `configs/train_BezierLaneNet.json` |
 | YOLO26n | `src/object_detection/data/objdet_raw.ipynb`, `objdet_dataset_build.ipynb`, then `src/object_detection/train/train_YOLO26n.ipynb` | `configs/train_YOLO26n.yaml`, `configs/data_YOLO26n.yaml` |
 
@@ -161,7 +166,7 @@ All models were trained on Kaggle (NVIDIA Tesla T4), seed 42. The configuration 
 python src/undistortion/evaluate.py --data <dataset>/test
 ```
 
-Predicts every test image with the three checkpoints and writes `outputs/evaluation/summary.csv` (parameters, mean and
+Predicts every test image with the four lens checkpoints and writes `outputs/evaluation/summary.csv` (parameters, mean and
 median grid error, median PSNR and SSIM, parameter MAE) and one CSV per model.
 
 The training logs and per-epoch histories behind the report's figures are in `models/<model>/`.

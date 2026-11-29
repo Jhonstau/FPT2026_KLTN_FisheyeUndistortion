@@ -1,11 +1,11 @@
 """Lens models: the curve least-squares layer and the TinyCNN shape (no checkpoint needed), and the three report
-models loaded from their checkpoints (skipped when models/<name>/<name>.pt is missing, for example in CI)."""
+models and the ablation model loaded from their checkpoints (skipped when models/<name>/<name>.pt is missing, for example in CI)."""
 import numpy as np
 import pytest
 import torch
 
 from undistortion.lens_curve import PINV, TH_OUT, coef_to_params, curve_radii, radii_to_params
-from undistortion.lens_estimator import MODELS, LensEstimator, checkpoint_path
+from undistortion.lens_estimator import ALL_MODELS, LensEstimator, checkpoint_path
 from undistortion.tinycnn import TinyCNN
 
 
@@ -36,11 +36,12 @@ def test_tinycnn_shape_and_size():
     assert sum(p.numel() for p in m.parameters()) == 285_976          # 0.29 M in the report
 
 
-PARAMS = {"MobileViTv2": 2_482_934, "InceptionV3": 21_801_960, "TinyCNN": 285_976}
+PARAMS = {"MobileViTv2": 2_482_934, "InceptionV3": 21_801_960, "TinyCNN": 285_976,
+          "MobileViTv2_NoAttention": 1_838_957}
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", list(MODELS))
+@pytest.mark.parametrize("name", list(ALL_MODELS))
 def test_checkpoint_predicts_a_plausible_lens(name):
     if not checkpoint_path(name).exists():
         pytest.skip(f"{checkpoint_path(name)} not present")

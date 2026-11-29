@@ -1,4 +1,4 @@
-"""Upload the five checkpoints in models/ to a GitHub release with the GitHub CLI (checklist 6.3).
+"""Upload the six checkpoints in models/ to a GitHub release with the GitHub CLI (checklist 6.3).
 
     gh auth login
     python scripts/upload_models.py                  # adds or replaces the files on release models-v1
@@ -22,7 +22,7 @@ def main():
         subprocess.run(["gh", "release", "upload", a.tag, *map(str, files), "--repo", REPO, "--clobber"], check=True)
     else:
         subprocess.run(["gh", "release", "create", a.tag, *map(str, files), "--repo", REPO, "--target", "main",
-                        "--title", f"Model checkpoints {a.tag}", "--notes", "Checkpoints of the five models."],
+                        "--title", f"Model checkpoints {a.tag}", "--notes", "Checkpoints of the six models."],
                        check=True)
     for n, f in zip(MODELS, files):
         print(f'    "{n}": "{sha256(f)}",')

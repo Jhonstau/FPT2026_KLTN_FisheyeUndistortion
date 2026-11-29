@@ -1,10 +1,10 @@
 """
-Evaluate the lens models on the test split of the dataset: grid error (pixels), parameter MAE, PSNR and SSIM.
+Evaluate the lens models (the three of the report and the ablation model) on the test split of the dataset: grid error (pixels), parameter MAE, PSNR and SSIM.
 
 Every image is predicted on its own (no median over frames) from the checkpoint in models/<name>/<name>.pt.
 Writes outputs/evaluation/<name>_test.csv (one row per image) and outputs/evaluation/summary.csv.
 
-    python src/undistortion/evaluate.py --data <dataset>/test                     # all three models
+    python src/undistortion/evaluate.py --data <dataset>/test                     # all four lens checkpoints
     python src/undistortion/evaluate.py --data <dataset>/test --models MobileViTv2 --limit 500
 
 <dataset>/test holds images/ and labels.csv, as in the dataset published on Kaggle (see README).
@@ -27,7 +27,7 @@ import torch  # noqa: E402
 
 from undistortion.grid_loss import grid_px  # noqa: E402
 from undistortion.image_metrics import psnr_ssim  # noqa: E402
-from undistortion.lens_estimator import LABEL_COLS, MODELS, ROOT, LensEstimator  # noqa: E402
+from undistortion.lens_estimator import ALL_MODELS, LABEL_COLS, ROOT, LensEstimator  # noqa: E402
 
 OUT = ROOT / "outputs" / "evaluation"
 
@@ -63,7 +63,7 @@ def evaluate(name, files, T, device, workers, batch=64):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True, type=Path, help="test split folder (images/ + labels.csv)")
-    ap.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
+    ap.add_argument("--models", nargs="+", default=list(ALL_MODELS), choices=list(ALL_MODELS))
     ap.add_argument("--limit", type=int, default=0, help="first N images only (0 = all)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--workers", type=int, default=min(8, os.cpu_count()))

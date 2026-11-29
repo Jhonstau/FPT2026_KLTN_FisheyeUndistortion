@@ -1,0 +1,60 @@
+[{"stream_name":"stdout","time":23.414028559,"data":"MobileViTv2-0.75 run_6 | GPU Tesla T4 | torch 2.11.0+cu130 | timm 1.0.30 | cpus 4\n"}
+,{"stream_name":"stdout","time":248.277210834,"data":"train: 60946 images (224, 224, 3) decoded in 223s (9.2 GB) | 0.07 h\n"}
+,{"stream_name":"stdout","time":264.39468384,"data":"val: 4574 images (224, 224, 3) decoded in 15s (0.7 GB) | 0.07 h\n"}
+,{"stream_name":"stdout","time":279.443908819,"data":"test: 4480 images (224, 224, 3) decoded in 15s (0.7 GB) | 0.08 h\n"}
+,{"stream_name":"stdout","time":282.198180467,"data":"attention removed from 9 blocks: 2.483M -\u003e 1.839M params\n"}
+,{"stream_name":"stdout","time":282.221604305,"data":"model mobilevitv2_075.cvnets_in1k: 1.839M params | pretrained mean/std (0.0, 0.0, 0.0) (1.0, 1.0, 1.0)\n"}
+,{"stream_name":"stdout","time":286.965473564,"data":"0.687 GMAC at 224\n"}
+,{"stream_name":"stdout","time":286.967551201,"data":"training starts at 0.08 h\n"}
+,{"stream_name":"stdout","time":491.956408584,"data":"[001/150] train loss 1.0728 px 9.447 | val loss 0.8487 | val px 7.256 (median 6.463) | 205s | 0.14 h *\n"}
+,{"stream_name":"stdout","time":707.16029306,"data":"[002/150] train loss 0.8566 px 7.349 | val loss 0.7792 | val px 6.623 (median 5.906) | 215s | 0.20 h *\n"}
+,{"stream_name":"stdout","time":922.161809595,"data":"[003/150] train loss 0.7879 px 6.719 | val loss 0.7417 | val px 6.288 (median 5.426) | 215s | 0.26 h *\n"}
+,{"stream_name":"stdout","time":1136.803105802,"data":"[004/150] train loss 0.7442 px 6.314 | val loss 0.8139 | val px 6.988 (median 6.094) | 215s | 0.32 h\n"}
+,{"stream_name":"stdout","time":1351.340483011,"data":"[005/150] train loss 0.7137 px 6.030 | val loss 0.6875 | val px 5.784 (median 5.034) | 214s | 0.38 h *\n"}
+,{"stream_name":"stdout","time":1565.766244109,"data":"[006/150] train loss 0.6853 px 5.764 | val loss 0.6838 | val px 5.747 (median 5.041) | 214s | 0.43 h *\n"}
+,{"stream_name":"stdout","time":1780.881932159,"data":"[007/150] train loss 0.6644 px 5.568 | val loss 0.6920 | val px 5.816 (median 5.088) | 215s | 0.49 h\n"}
+,{"stream_name":"stdout","time":1995.351349994,"data":"[008/150] train loss 0.6447 px 5.384 | val loss 0.6523 | val px 5.453 (median 4.849) | 214s | 0.55 h *\n"}
+,{"stream_name":"stdout","time":2210.095363712,"data":"[009/150] train loss 0.6277 px 5.226 | val loss 0.6894 | val px 5.812 (median 5.069) | 215s | 0.61 h\n"}
+,{"stream_name":"stdout","time":2425.404331009,"data":"[010/150] train loss 0.6156 px 5.116 | val loss 0.6641 | val px 5.566 (median 4.820) | 215s | 0.67 h\n"}
+,{"stream_name":"stdout","time":2640.864338746,"data":"[011/150] train loss 0.5958 px 4.928 | val loss 0.6512 | val px 5.446 (median 4.706) | 215s | 0.73 h *\n"}
+,{"stream_name":"stdout","time":2855.529862582,"data":"[012/150] train loss 0.5824 px 4.805 | val loss 0.6623 | val px 5.548 (median 4.823) | 215s | 0.79 h\n"}
+,{"stream_name":"stdout","time":3069.722183257,"data":"[013/150] train loss 0.5751 px 4.738 | val loss 0.6583 | val px 5.510 (median 4.756) | 214s | 0.85 h\n"}
+,{"stream_name":"stdout","time":3284.054146977,"data":"[014/150] train loss 0.5648 px 4.644 | val loss 0.6585 | val px 5.519 (median 4.738) | 214s | 0.91 h\n"}
+,{"stream_name":"stdout","time":3498.950523908,"data":"[015/150] train loss 0.5520 px 4.523 | val loss 0.6638 | val px 5.566 (median 4.824) | 215s | 0.97 h\n"}
+,{"stream_name":"stdout","time":3714.290605403,"data":"[016/150] train loss 0.5414 px 4.427 | val loss 0.6517 | val px 5.449 (median 4.721) | 215s | 1.03 h\n"}
+,{"stream_name":"stdout","time":3929.277766763,"data":"[017/150] train loss 0.5356 px 4.375 | val loss 0.6589 | val px 5.516 (median 4.799) | 215s | 1.09 h\n"}
+,{"stream_name":"stdout","time":4144.257071182,"data":"[018/150] train loss 0.5239 px 4.266 | val loss 0.6615 | val px 5.542 (median 4.801) | 215s | 1.15 h\n"}
+,{"stream_name":"stdout","time":4358.85786853,"data":"[019/150] train loss 0.5207 px 4.239 | val loss 0.6647 | val px 5.571 (median 4.844) | 215s | 1.21 h\n"}
+,{"stream_name":"stdout","time":4573.335418609,"data":"[020/150] train loss 0.5134 px 4.171 | val loss 0.6711 | val px 5.644 (median 4.937) | 214s | 1.27 h\n"}
+,{"stream_name":"stdout","time":4787.342373555,"data":"[021/150] train loss 0.5050 px 4.094 | val loss 0.6756 | val px 5.681 (median 4.982) | 214s | 1.33 h\n"}
+,{"stream_name":"stdout","time":5001.331323841,"data":"[022/150] train loss 0.4978 px 4.028 | val loss 0.6725 | val px 5.638 (median 4.894) | 214s | 1.39 h\n"}
+,{"stream_name":"stdout","time":5215.535379504,"data":"[023/150] train loss 0.4958 px 4.011 | val loss 0.6710 | val px 5.630 (median 4.857) | 214s | 1.45 h\n"}
+,{"stream_name":"stdout","time":5429.523146644,"data":"[024/150] train loss 0.4861 px 3.921 | val loss 0.6579 | val px 5.503 (median 4.744) | 214s | 1.51 h\n"}
+,{"stream_name":"stdout","time":5643.495931908,"data":"[025/150] train loss 0.4808 px 3.870 | val loss 0.6678 | val px 5.605 (median 4.841) | 214s | 1.57 h\n"}
+,{"stream_name":"stdout","time":5857.600624032,"data":"[026/150] train loss 0.4778 px 3.844 | val loss 0.6642 | val px 5.571 (median 4.780) | 214s | 1.63 h\n"}
+,{"stream_name":"stdout","time":6071.943472533,"data":"[027/150] train loss 0.4713 px 3.785 | val loss 0.6533 | val px 5.468 (median 4.771) | 214s | 1.69 h\n"}
+,{"stream_name":"stdout","time":6286.255575249,"data":"[028/150] train loss 0.4685 px 3.762 | val loss 0.6597 | val px 5.525 (median 4.857) | 214s | 1.75 h\n"}
+,{"stream_name":"stdout","time":6500.698552705,"data":"[029/150] train loss 0.4654 px 3.733 | val loss 0.6644 | val px 5.567 (median 4.744) | 214s | 1.81 h\n"}
+,{"stream_name":"stdout","time":6715.192466627,"data":"[030/150] train loss 0.4623 px 3.704 | val loss 0.6605 | val px 5.537 (median 4.818) | 214s | 1.86 h\n"}
+,{"stream_name":"stdout","time":6929.484065003,"data":"[031/150] train loss 0.4556 px 3.643 | val loss 0.6820 | val px 5.734 (median 4.951) | 214s | 1.92 h\n"}
+,{"stream_name":"stdout","time":7143.483675682,"data":"[032/150] train loss 0.4561 px 3.649 | val loss 0.6713 | val px 5.636 (median 4.894) | 214s | 1.98 h\n"}
+,{"stream_name":"stdout","time":7357.680434219,"data":"[033/150] train loss 0.4517 px 3.610 | val loss 0.6568 | val px 5.497 (median 4.726) | 214s | 2.04 h\n"}
+,{"stream_name":"stdout","time":7572.455217548,"data":"[034/150] train loss 0.4465 px 3.561 | val loss 0.6684 | val px 5.611 (median 4.876) | 215s | 2.10 h\n"}
+,{"stream_name":"stdout","time":7786.928419015,"data":"[035/150] train loss 0.4441 px 3.540 | val loss 0.6544 | val px 5.474 (median 4.743) | 214s | 2.16 h\n"}
+,{"stream_name":"stdout","time":8002.066448402,"data":"[036/150] train loss 0.4411 px 3.511 | val loss 0.6657 | val px 5.581 (median 4.873) | 215s | 2.22 h\n"}
+,{"stream_name":"stdout","time":8216.85552471,"data":"[037/150] train loss 0.4412 px 3.515 | val loss 0.6536 | val px 5.474 (median 4.745) | 215s | 2.28 h\n"}
+,{"stream_name":"stdout","time":8431.608742549,"data":"[038/150] train loss 0.4376 px 3.481 | val loss 0.6627 | val px 5.550 (median 4.724) | 215s | 2.34 h\n"}
+,{"stream_name":"stdout","time":8646.495947975,"data":"[039/150] train loss 0.4359 px 3.468 | val loss 0.6544 | val px 5.478 (median 4.743) | 215s | 2.40 h\n"}
+,{"stream_name":"stdout","time":8861.491703842,"data":"[040/150] train loss 0.4313 px 3.424 | val loss 0.6699 | val px 5.617 (median 4.845) | 215s | 2.46 h\n"}
+,{"stream_name":"stdout","time":9076.744041999,"data":"[041/150] train loss 0.4298 px 3.413 | val loss 0.6654 | val px 5.577 (median 4.820) | 215s | 2.52 h\n"}
+,{"stream_name":"stdout","time":9076.744119598,"data":"    early stop at epoch 41 (30 epochs without a better val px)\n"}
+,{"stream_name":"stdout","time":9076.744154659,"data":"best epoch 11, val px 5.446 | training ended at 2.52 h\n"}
+,{"stream_name":"stdout","time":9080.846572131,"data":"TEST grid px mean 5.400, median 4.677 | MAE {'k1': 0.008460476994514465, 'k2': 0.017239492386579514, 'k3': 0.00490680942311883, 'k4': 0.0006831036298535764, 'f': 9.979682922363281}\n"}
+,{"stream_name":"stdout","time":9087.367941244,"data":"done at 2.52 h | files: ['best.pt', 'history.csv', 'last.pt', 'metrics.json', 'pred_vs_true.png', 'predictions_test.csv', 'training_curves.png', 'undistort_samples.png']\n"}
+,{"stream_name":"stderr","time":9096.109726602,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":9096.109767635,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":9096.398722471,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":9096.398749319,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":9097.264877422,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":9098.491833979,"data":"[NbConvertApp] Writing 416527 bytes to __results__.html\n"}
+]

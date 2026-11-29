@@ -1,4 +1,4 @@
-"""Download the five checkpoints from the GitHub release into models/<name>/<name>.pt.
+"""Download the six checkpoints from the GitHub release into models/<name>/<name>.pt.
 
     python scripts/download_models.py                          # all checkpoints
     python scripts/download_models.py --models MobileViTv2     # only some
@@ -18,6 +18,7 @@ SHA256 = {
     "MobileViTv2": "936d55a019f67d2c151b99ac9a025ab471772db9ec8a85ef8b0bc1bc00094817",
     "InceptionV3": "3eb686fb652352b2a873da6ed0d2244a8edba073adac03a87caa7f8be93bdb92",
     "TinyCNN": "3a15373e2360a3d40ee4537360095703506aae8d96fad158b16d071674f58717",
+    "MobileViTv2_NoAttention": "2f1f6ddeca6322d99d38e8a6f4f65ca28c2e80bba0588f3f589171c8d4f1288c",
     "BezierLaneNet": "65909ba8d3cd1a4425221e13df89e88e0be7ffad79f9ef6541bb3c4a57f2d7c9",
     "YOLO26n": "4d269f09139d16c5122f11a2f3f550caac289992e346bce34ced02fd46f59c97",
 }

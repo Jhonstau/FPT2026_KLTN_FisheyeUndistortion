@@ -7,7 +7,6 @@ __pycache__/
 .ipynb_checkpoints/
 
 # checkpoints: attached to the GitHub release models-v1, fetched with scripts/download_models.py (see README)
-*.pt
 *.pth
 *.onnx
 

@@ -7,6 +7,11 @@ from its frames, with one of the three models of the report (checkpoints in mode
   "InceptionV3"   baseline: Inception-V3 (torchvision ImageNet-1k weights), 21.8M parameters, 8 outputs
   "TinyCNN"       baseline: depthwise-separable CNN trained from scratch, 0.29M parameters, 8 outputs
 
+and the ablation model, which is not offered in the dashboard:
+
+  "MobileViTv2_NoAttention"  MobileViTv2 with the self-attention of its 9 transformer blocks removed, 1.84M
+                             parameters, trained exactly as "MobileViTv2" otherwise
+
 Every model reads a 224 x 224 RGB view of the 640 x 640 fisheye frame, pre-processed exactly as in its training
 notebook, and predicts in that 640 frame.
 
@@ -33,23 +38,48 @@ SIZE = 640
 # name -> role shown in the dashboard; dict order = menu order (proposed first)
 MODELS = {"MobileViTv2": "proposed", "InceptionV3": "baseline", "TinyCNN": "baseline"}
 DEFAULT_MODEL = "MobileViTv2"
+ABLATION_MODELS = {"MobileViTv2_NoAttention": "ablation"}
+ALL_MODELS = {**MODELS, **ABLATION_MODELS}
+LIGHT_MODELS = ("MobileViTv2", "MobileViTv2_NoAttention")      # train_MobileViTv2*.py: 5 outputs, own label stats
 
 
 def checkpoint_path(name: str) -> Path:
     return MODEL_DIR / name / f"{name}.pt"
 
 
+class MlpOnlyBlock(torch.nn.Module):
+    """MobileViTv2 transformer block without its self-attention part: x + MLP(norm(x)), as in
+    train_MobileViTv2_NoAttention.py."""
+    def __init__(self, blk):
+        super().__init__()
+        self.norm2, self.mlp, self.drop_path2 = blk.norm2, blk.mlp, blk.drop_path2
+
+    def forward(self, x, x_prev=None):
+        return x + self.drop_path2(self.mlp(self.norm2(x)))
+
+
+def remove_attention(m):
+    """Replace every timm LinearTransformerBlock of a MobileViTv2 by an MlpOnlyBlock; returns the count."""
+    blocks = [(n, b) for n, b in m.named_modules() if type(b).__name__ == "LinearTransformerBlock"]
+    for n, b in blocks:
+        parent, _, child = n.rpartition(".")
+        setattr(m.get_submodule(parent) if parent else m, child, MlpOnlyBlock(b))
+    return len(blocks)
+
+
 class LensEstimator:
     def __init__(self, name: str = DEFAULT_MODEL, device=None, checkpoint: Path | None = None):
-        if name not in MODELS:
-            raise ValueError(f"unknown lens model {name!r}, expected one of {list(MODELS)}")
+        if name not in ALL_MODELS:
+            raise ValueError(f"unknown lens model {name!r}, expected one of {list(ALL_MODELS)}")
         self.name = name
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         c = torch.load(checkpoint or checkpoint_path(name), map_location="cpu", weights_only=False)
         self.img_size = c["config"]["img_size"]
-        if name == "MobileViTv2":                       # train_MobileViTv2.py checkpoint: own label stats
+        if name in LIGHT_MODELS:                        # train_MobileViTv2*.py checkpoint: own label stats
             import timm
             self.model = timm.create_model(c["model_name"], pretrained=False, num_classes=5)
+            if c["config"].get("no_attention"):
+                remove_attention(self.model)
             self.mean5, self.std5 = c["mean5"].double().numpy(), c["std5"].double().numpy()
             im_mean, im_std = c["pretrained_cfg"]["mean"], c["pretrained_cfg"]["std"]
         else:                                           # train_TinyCNN / train_InceptionV3 notebooks
@@ -71,7 +101,7 @@ class LensEstimator:
     def _input(self, frames_bgr):
         """640 x 640 BGR frames -> normalised (N, 3, s, s) tensor, resized as in training."""
         s = self.img_size
-        if self.name == "MobileViTv2":                  # cv2 INTER_AREA (train_MobileViTv2.py)
+        if self.name in LIGHT_MODELS:                   # cv2 INTER_AREA (train_MobileViTv2.py)
             x = [cv2.resize(cv2.cvtColor(f, cv2.COLOR_BGR2RGB), (s, s), interpolation=cv2.INTER_AREA)
                  for f in frames_bgr]
         else:                                           # torchvision Resize on PIL images = PIL bilinear
@@ -88,7 +118,7 @@ class LensEstimator:
                              interpolation=cv2.INTER_AREA) if im.shape[:2] != (SIZE, SIZE) else
                   (im if bgr else cv2.cvtColor(im, cv2.COLOR_RGB2BGR)) for im in imgs]
         z = self.model(self._input(frames)).double().cpu().numpy()
-        if self.name == "MobileViTv2":
+        if self.name in LIGHT_MODELS:
             p5 = z * self.std5 + self.mean5
             c = np.full(len(p5), SIZE / 2.0)
             return np.column_stack([p5[:, :4], p5[:, 4], p5[:, 4], c, c])     # fx = fy = f, centre (320, 320)
