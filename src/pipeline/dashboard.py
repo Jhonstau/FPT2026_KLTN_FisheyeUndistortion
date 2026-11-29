@@ -309,6 +309,7 @@ def main():
         # production WSGI server: HTTP keep-alive (one connection per tab instead of one per poll) and a thread
         # pool large enough for the long-lived MJPEG streams (3 per open tab)
         serve(app, host=a.host, port=a.port, threads=a.threads, connection_limit=1000, channel_timeout=120,
+              max_request_body_size=app.config["MAX_CONTENT_LENGTH"],   # waitress default is 1 GB
               ident="fisheye-adas")
     else:
         app.run(host=a.host, port=a.port, threaded=True, debug=False, use_reloader=False)

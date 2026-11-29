@@ -119,17 +119,26 @@ async function openSource(kind, spec) {
 $("#src-open").onclick = () => openSource(srcKind, $("#src-spec").value);
 $("#src-spec").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#src-open").click(); });
 $("#cover-open").onclick = () => openSource("sample", "");
+const UPLOAD_LIMIT = 2 * 1024 ** 3;   // same as MAX_CONTENT_LENGTH in dashboard.py
 async function upload(file) {
   if (!file) return;
+  if (file.size > UPLOAD_LIMIT) {
+    showErr(new Error(`${file.name} is too large (${(file.size / 1024 ** 3).toFixed(2)} GB, limit 2 GB)`));
+    return;
+  }
   const fd = new FormData();
   fd.append("file", file);
   const label = $("#src-drop").firstChild;
   label.textContent = `Uploading ${file.name}…`;
   try {
     const r = await fetch("/api/upload", { method: "POST", body: fd });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error);
-  } catch (e) { showErr(e); }
+    const j = await r.json().catch(() => ({}));   // a 413 / 500 page is not JSON
+    if (r.status === 413) throw new Error(`${file.name} is too large (limit 2 GB)`);
+    if (!r.ok || j.ok === false) throw new Error(j.error || `Upload failed (HTTP ${r.status})`);
+  } catch (e) {
+    // fetch() itself throws TypeError ("Failed to fetch") when the connection drops
+    showErr(e instanceof TypeError ? new Error(`Upload failed: lost connection to the dashboard server (${e.message})`) : e);
+  }
   label.textContent = "Drop a video or image, or click to choose";
 }
 $("#src-file").onchange = (e) => upload(e.target.files[0]);
