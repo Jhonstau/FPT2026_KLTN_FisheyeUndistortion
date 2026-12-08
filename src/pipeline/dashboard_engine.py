@@ -4,7 +4,12 @@ One background thread reads a video file, a camera or a stream and runs the two 
 (BezierLaneNet ResNet-18 lanes + YOLO26n vehicles) on up to two versions of every frame:
 
     fisheye      the centre square of the frame, straight from the lens
-    undistorted  the same square after undistortion with the lens estimated by MobileViTv2 (or a baseline)
+    undistorted  the frame after undistortion with the lens estimated by Our Model (or a baseline / ablation;
+                 control "lens_model"), framed one of two ways (control "detector_view"):
+                   virtual  (default) camera re-aimed along the driving direction, found once per source from
+                            optical flow; lanes get an 800 x 288 view, vehicles a 640 x 360 view, both from the
+                            whole original frame (src/undistortion/virtual_view.py). Crop top is not used.
+                   square   the centre square undistorted with the camera's own aim, then the crop top cut
 
 Both versions go through the detectors in one batch, then each has its own OC-SORT tracker, ego-lane filler,
 risk assessor and statistics, so the two can be compared on the same frames. Controls are read before every
@@ -16,8 +21,10 @@ behaviour, not accuracy.
 """
 import csv
 import io
+import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -40,29 +47,44 @@ import cv2
 import numpy as np
 import torch
 
-from pipeline import (DEFAULT_LANE_CKPT, DEFAULT_OBJECT_CKPT, FisheyeUndistorter, Pipeline,
-                      PipelinePredictor, ShowObjectFilter)
-from undistortion.lens_estimator import DEFAULT_MODEL as DEFAULT_LENS_MODEL, MODELS as LENS_MODELS, LensEstimator
+from pipeline import (DEFAULT_LANE_CKPT, DEFAULT_OBJECT_CKPT, DEFAULT_SAMPLE_VIDEO, VIRTUAL_HORIZON_MARGIN,
+                      FisheyeUndistorter, Pipeline, PipelinePredictor, ShowObjectFilter, _yolo_precision,
+                      find_sample_video)
+from undistortion.lens_estimator import (ALL_MODELS as LENS_MODELS, DEFAULT_MODEL as DEFAULT_LENS_MODEL,
+                                         LABELS as _LENS_NAMES, LensEstimator, checkpoint_path as lens_checkpoint)
+from undistortion.virtual_view import VirtualViews, heading_from_pairs
 from warning.risk_assessment import Detection, RiskAssessor, RiskConfig, lanes_from_pipeline
 
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "dashboard"
 UPLOAD_DIR = OUTPUT_DIR / "uploads"
 RECORD_DIR = OUTPUT_DIR / "recordings"
-# sample video: DASHBOARD_SAMPLE_VIDEO (set by docker-compose), else media/sample.mp4
-SAMPLE_VIDEO = Path(os.environ.get("DASHBOARD_SAMPLE_VIDEO") or PROJECT_ROOT / "media" / "sample.mp4")
+# sample video: DASHBOARD_SAMPLE_VIDEO (set by docker-compose), else media/sample.mp4; when that file is missing, any
+# video named sample_video (media/sample_video.mov, .mkv, ...) is used instead (pipeline.find_sample_video)
+SAMPLE_VIDEO = Path(os.environ.get("DASHBOARD_SAMPLE_VIDEO") or DEFAULT_SAMPLE_VIDEO)
+
+
+def sample_video() -> Path:
+    """The sample video as it is now (looked up on every call, so a file dropped into media/ is found at once)."""
+    return find_sample_video(SAMPLE_VIDEO)
 
 # per-class confidence thresholds tuned for the street video (same values as src/pipeline/app.py)
 CLASS_THRESH = {"pedestrian": 0.3544, "bicycle": 0.1221, "motorcycle": 0.2893, "vehicle": 0.25}
-# lens models, proposed first (dict order is the menu order)
-LENS_LABELS = {"MobileViTv2": "MobileViTv2 (proposed)",
-               "InceptionV3": "Inception-V3 (baseline)",
-               "TinyCNN": "TinyCNN (baseline)"}
+# lens models in menu order: our model, the two baselines, then the three ablations of our model
+LENS_LABELS = {k: _LENS_NAMES[k] for k in LENS_MODELS}
+# vehicle detectors: YOLO26n run_2 (default; best.pt = epoch 9, highest Dev recall; 611 test images, mAP50 0.458)
+# and run_1 (2,998 test images, mAP50 0.630). Same architecture, same classes.
+DETECTOR_LABELS = {"yolo26n_run2": "YOLO26n run_2", "yolo26n_run1": "YOLO26n run_1"}
+DETECTOR_CKPTS = {"yolo26n_run2": PROJECT_ROOT / "models" / "YOLO26n_run2" / "YOLO26n_run2.pt",
+                  "yolo26n_run1": DEFAULT_OBJECT_CKPT}
 BRANCHES = ("fisheye", "undistorted")
 BRANCH_LABELS = {"fisheye": "Fisheye input", "undistorted": "Undistorted input"}
 VIEW_BRANCHES = {"compare": BRANCHES, "fisheye": ("fisheye",), "undistorted": ("undistorted",)}
 VIEW_LABELS = {"compare": "Side by side", "fisheye": "Fisheye only", "undistorted": "Undistorted only"}
 PACING_LABELS = {"realtime": "Real time (skips frames)", "every": "Every frame", "max": "As fast as possible"}
 PRECISION_LABELS = {"fp32": "FP32 (full precision)", "fp16": "FP16 (half precision, GPU only)"}
+DETECTOR_VIEW_LABELS = {"virtual": "Re-aimed along the road", "square": "Square, camera's own aim"}
+LANE_VIEW_SIZE, OBJ_VIEW_SIZE = (800, 288), (640, 360)     # detector_view="virtual" (width, height)
+OBJ_VIEW_HORIZON = 0.45
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 WORK_SIDE = 640          # the centre square is resized to this before undistortion and detection
 # video slots always get WORK_SIDE squares: a browser keeps the size of the first image of a stream, so a
@@ -71,16 +93,30 @@ VIEW_SIZE = (WORK_SIDE, WORK_SIDE)
 WINDOW_S = 10.0          # rolling statistics window
 CHART_S = 60.0           # chart history
 MAX_RECORDS = 200_000
+DELAY_WINDOW_S = 1.0     # the delay gauges are the mean over the frames processed in the last second
+# delay from the camera to the warning, in the order a frame goes through it (Prometheus label -> name). The
+# camera-to-laptop part cannot be timed per frame (no shared clock with the camera): it is the latest screen-flash
+# measurement (src/pipeline/measure_camera_delay.py); every other part is timed on every frame.
+DELAY_STAGES = {"camera_to_laptop": "Camera to laptop (measured)", "frame_wait": "Reading the frame",
+                "undistortion": "Undistortion", "lane_detector": "Lane detector",
+                "vehicle_detector": "Vehicle detector", "warnings": "Tracking and warnings",
+                "output": "Drawing and output"}
+CAMERA_DELAYS = OUTPUT_DIR / "camera_delays.json"   # measured camera-to-laptop delay per camera, reused on open
+ARRIVAL_GRID = 12        # live frames: a 12 x 12 grey thumbnail of every frame as it arrives, for the flash test
+ARRIVAL_KEEP_S = 90.0
 
 # controls that change what the detectors see or report: changing one starts a new segment
 SEGMENT_KEYS = {"view": "Detector input", "crop_top": "Crop top", "lane_thresh": "Lane threshold",
                 "conf_scale": "Vehicle thresholds", "warnings": "Warnings", "turn_signal": "Turn signal",
-                "lens_model": "Lens model", "vehicle_w": "Vehicle width", "precision": "Precision"}
+                "lens_model": "Lens model", "detector": "Vehicle detector", "vehicle_w": "Vehicle width", "precision": "Precision",
+                "detector_view": "Undistorted framing"}
 
 
 def _fmt_control(key, value):
     if key == "view":
         return VIEW_LABELS[value]
+    if key == "detector_view":
+        return DETECTOR_VIEW_LABELS[value]
     if key == "crop_top":
         return f"{value:.0%}"
     if key == "conf_scale":
@@ -89,11 +125,30 @@ def _fmt_control(key, value):
         return "on" if value else "off"
     if key == "lens_model":
         return LENS_LABELS[value]
+    if key == "detector":
+        return DETECTOR_LABELS[value]
     if key == "vehicle_w":
         return f"{value:.1f} m"
     if key == "precision":
         return value.upper()
     return str(value)
+
+
+def public(spec) -> str:
+    """A source as shown on the page and in logs: a stream URL loses its login (rtsp://user:password@host -> rtsp://host)."""
+    return re.sub(r"(?<=://)[^/@]*@", "", str(spec))
+
+
+def delay_key(kind: str, spec) -> str:
+    """Which camera a measured delay belongs to: the stream address without its login, or the camera number."""
+    return f"camera {spec}" if kind == "camera" else public(spec)
+
+
+def load_camera_delays() -> dict:
+    try:
+        return json.loads(CAMERA_DELAYS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def placeholder(text: str, sub: str = "", size=(640, 384)) -> bytes:
@@ -137,21 +192,32 @@ class Source:
             self.cap = cv2.VideoCapture(int(spec), cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(int(spec))
             if not self.cap.isOpened():
                 self.cap = cv2.VideoCapture(int(spec))
+        elif self.live:
+            # stream URL: decode on 1 thread. FFmpeg's default frame-threaded decoder holds back about one frame per
+            # thread before it returns any; on the EZVIZ camera (H.265, 15 fps, 20-thread laptop) that was 1.0 s of
+            # delay, measured 2026-12-05. 1 thread still keeps up with its 2320 x 2320 main stream.
+            # Open / read timeouts: OpenCV's default is 30 s, so a dropped stream used to hang that long.
+            params = [cv2.CAP_PROP_N_THREADS, 1, cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 10000,
+                      cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000] if hasattr(cv2, "CAP_PROP_N_THREADS") else []
+            self.cap = cv2.VideoCapture(self.spec, cv2.CAP_FFMPEG, params) if params else cv2.VideoCapture(self.spec)
         else:
             self.cap = cv2.VideoCapture(self.spec)
         if not self.cap.isOpened():
-            raise IOError(f"Could not open {kind}: {spec}")
+            raise IOError(f"Could not open {kind}: {public(spec)}")
         fps = float(self.cap.get(cv2.CAP_PROP_FPS))
         self.fps = fps if 1.0 < fps < 241.0 else 30.0
         self.w = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         self.h = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.n_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) if not self.live else 0
-        self.name = Path(self.spec).name if kind == "file" else (f"Camera {spec}" if kind == "camera" else self.spec)
+        self.name = Path(self.spec).name if kind == "file" else (f"Camera {spec}" if kind == "camera" else public(self.spec))
         self.pos = 0                       # file: index of the next frame read() returns
         self.ended = False
+        self.last_read_ms = 0.0            # last read(): file decode time, or how long a live frame waited
         self._clock = (time.perf_counter(), 0)
         if self.live:
-            self._latest, self._count, self._taken = None, 0, 0
+            self._latest, self._latest_t, self._count, self._taken = None, 0.0, 0, 0
+            # (arrival perf_counter, ARRIVAL_GRID^2 grey levels) of every frame the stream delivered
+            self.arrivals = deque(maxlen=int(ARRIVAL_KEEP_S * min(self.fps, 60.0)) + 1)
             self._cond = threading.Condition()
             self._stop = threading.Event()
             self._t_open = time.perf_counter()
@@ -163,6 +229,7 @@ class Source:
         fails = 0
         while not self._stop.is_set():
             ok, frame = self.cap.read()
+            t_arr = time.perf_counter()
             if not ok:
                 fails += 1
                 if fails > 50:
@@ -173,8 +240,12 @@ class Source:
                 time.sleep(0.02)
                 continue
             fails = 0
+            step = max(1, min(frame.shape[:2]) // (ARRIVAL_GRID * 8))   # subsample first: ~0.1 ms even at 2320 px
+            g = cv2.resize(cv2.cvtColor(frame[::step, ::step], cv2.COLOR_BGR2GRAY), (ARRIVAL_GRID, ARRIVAL_GRID),
+                           interpolation=cv2.INTER_AREA)
+            self.arrivals.append((t_arr, g.ravel()))
             with self._cond:
-                self._latest, self._count = frame, self._count + 1
+                self._latest, self._latest_t, self._count = frame, t_arr, self._count + 1
                 self._cond.notify_all()
 
     def _next_live(self, timeout=1.0):
@@ -185,7 +256,9 @@ class Source:
                 return None
             dropped = self._count - self._taken - 1
             self._taken = self._count
-            return self._latest, self._count - 1, time.perf_counter() - self._t_open, dropped
+            now = time.perf_counter()
+            self.last_read_ms = (now - self._latest_t) * 1e3
+            return self._latest, self._count - 1, now - self._t_open, dropped
 
     # file ---------------------------------------------------------------
     def reset_clock(self):
@@ -221,7 +294,9 @@ class Source:
                     self.pos += dropped
             elif pacing == "every" and due - self.pos > 2 * rate:
                 self.reset_clock()                  # slower than real time: don't build an ever-growing debt
+        t0 = time.perf_counter()
         ok, frame = self.cap.read()
+        self.last_read_ms = (time.perf_counter() - t0) * 1e3
         if not ok:
             self.ended = True
             return None
@@ -251,6 +326,34 @@ class Source:
         self.reset_clock()
         return frames
 
+    def motion_pairs(self, n: int = 30, gap: int = 3) -> list:
+        """(frame, frame `gap` frames later) pairs for finding the driving direction: spread over the file, or
+        the next live frames. 30 pairs moved the street video's direction by under 1.5 degrees against 60."""
+        pairs = []
+        if self.live:
+            t_end = time.perf_counter() + max(3.0, n * 0.25)
+            while len(pairs) < n and time.perf_counter() < t_end and not self.ended:
+                a = self._next_live(timeout=1.0)
+                time.sleep(gap / self.fps)
+                b = self._next_live(timeout=1.0)
+                if a is not None and b is not None:
+                    pairs.append((a[0], b[0]))
+            return pairs
+        if self.n_frames <= gap + 1:
+            return pairs
+        pos0 = self.pos
+        for i in np.linspace(self.n_frames * 0.05, self.n_frames * 0.95 - gap, n).astype(int):
+            self.cap.set(cv2.CAP_PROP_POS_FRAMES, int(i))   # one seek per pair: seeking decodes from a keyframe
+            ok_a, a = self.cap.read()
+            for _ in range(gap - 1):
+                self.cap.grab()
+            ok_b, b = self.cap.read()
+            pairs.append((a if ok_a else None, b if ok_b else None))
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, pos0)
+        self.pos = pos0
+        self.reset_clock()
+        return pairs
+
     def info(self) -> dict:
         return {"kind": self.kind, "name": self.name, "live": self.live, "w": self.w, "h": self.h,
                 "fps": self.fps, "frames": self.n_frames,
@@ -275,6 +378,7 @@ class ImageSource:
             raise IOError(f"Could not read image: {path}")
         self.h, self.w = self.frame.shape[:2]
         self.fps, self.n_frames, self.pos, self.ended = 1.0, 1, 0, False
+        self.last_read_ms = 0.0
         self.name = Path(self.spec).name
 
     def reset_clock(self):
@@ -292,6 +396,9 @@ class ImageSource:
 
     def calibration_frames(self, n: int) -> list:
         return [self.frame.copy()]
+
+    def motion_pairs(self, n: int = 60, gap: int = 3) -> list:
+        return []                                  # a still image has no motion: the view uses the lens axis
 
     def info(self) -> dict:
         return {"kind": "image", "name": self.name, "live": False, "w": self.w, "h": self.h, "fps": 1.0,
@@ -400,6 +507,7 @@ class Branch:
     def step(self, frame, lanes, objs, idx, t, fps, c, prep_ms, full=None):
         """frame: the cropped detector input. full: the whole square it was cut from; when given, the
         drawing is pasted back into it so the view shows the whole frame and not only the crop."""
+        t_start = time.perf_counter()
         h, w = frame.shape[:2]
         if self.shape != (h, w):                   # crop changed: trackers and warnings start again
             self.reset()
@@ -420,6 +528,7 @@ class Branch:
         ids = {o["id"] for o in objects}
         new_ids = len(ids - self.seen_ids)
         self.seen_ids |= ids
+        warn_ms = (time.perf_counter() - t_start) * 1e3   # tracking, ego lane and warnings; drawing is not in it
 
         self.pipe._draw_status = _no_status              # drawn below, on the whole frame
         vis = self.pipe._draw_frame(frame, lanes, objects, fill_poly=fill, fps=fps, risk=risk)
@@ -445,6 +554,7 @@ class Branch:
             "ldw": risk.ldw.get("state", "-") if risk else "-",
             "message": " | ".join(risk.messages) if risk else "",
             "prep_ms": prep_ms,
+            "warn_ms": warn_ms,
             "by_class": {n: sum(1 for o in objs if o["class_name"] == n) for n in CLASS_THRESH},
         }
         return vis, rec
@@ -458,12 +568,14 @@ class Engine:
         self.controls = {"playing": False, "view": "compare", "pacing": "realtime", "speed": 1.0,
                          "crop_top": 0.4, "lane_thresh": 0.8, "conf_scale": 1.0, "warnings": True,
                          "turn_signal": "OFF", "vehicle_w": 1.8, "hud": False, "loop": True,
-                         "lens_model": DEFAULT_LENS_MODEL, "calib_samples": 40, "precision": "fp32"}
+                         "lens_model": DEFAULT_LENS_MODEL, "detector": "yolo26n_run2", "calib_samples": 40,
+                         "precision": "fp32", "detector_view": "virtual"}
         self.cmds: queue.Queue = queue.Queue()
         self.status = {"state": "loading", "message": "Loading detectors..."}
         self.source: Source | None = None
         self.source_info = None
         self.undistorter = None
+        self.virtual = None                # VirtualViews of the open source (detector_view="virtual")
         self.calib = None
         self.predictor = None
         self.branches: dict = {}
@@ -478,6 +590,7 @@ class Engine:
         self._reset_stats_locked("Session start")
         self.recording = None
         self.recordings: list = []
+        self.camera_delay = None           # latest screen-flash measurement of the open live source
         self.error = None
         self._thread = threading.Thread(target=self._run, daemon=True, name="dashboard-engine")
         self._thread.start()
@@ -499,6 +612,39 @@ class Engine:
     def set_record(self, on: bool):
         self.cmds.put(("record", bool(on)))
 
+    def arrivals(self, since: float) -> dict:
+        """Arrival time and grey thumbnail of every live frame after `since` (perf_counter seconds), for the
+        screen-flash camera delay test. "now" lets the caller check it shares this clock (same machine)."""
+        with self.lock:
+            src = self.source
+        live = src is not None and getattr(src, "live", False) and hasattr(src, "arrivals")
+        frames = [[round(t, 6), g.tolist()] for t, g in list(src.arrivals) if t > since] if live else []
+        return {"now": time.perf_counter(), "live": live, "grid": ARRIVAL_GRID, "frames": frames}
+
+    def set_camera_delay(self, ms, flashes: int = 0, spread_ms=None):
+        """Store a camera-to-laptop delay measured with screen flashes for the open live source; ms None clears it.
+        It is also saved (CAMERA_DELAYS, keyed by delay_key) and shown again whenever that camera is opened.
+        -> False when no live source is open."""
+        with self.lock:
+            if ms is None:
+                self.camera_delay = None
+                if self.source is not None and self.source.live:
+                    saved = load_camera_delays()
+                    if saved.pop(delay_key(self.source.kind, self.source.spec), None) is not None:
+                        CAMERA_DELAYS.write_text(json.dumps(saved, indent=1), encoding="utf-8")
+                return True
+            if self.source is None or not self.source.live:
+                return False
+            key = delay_key(self.source.kind, self.source.spec)
+            self.camera_delay = {"ms": float(ms), "flashes": int(flashes),
+                                 "spread_ms": None if spread_ms is None else float(spread_ms),
+                                 "source": key, "measured": datetime.now().isoformat(timespec="seconds")}
+            saved = load_camera_delays()            # kept for this camera: shown again whenever it is opened
+            saved[key] = {k: v for k, v in self.camera_delay.items() if k != "source"}
+            CAMERA_DELAYS.parent.mkdir(parents=True, exist_ok=True)
+            CAMERA_DELAYS.write_text(json.dumps(saved, indent=1), encoding="utf-8")
+            return True
+
     def set_controls(self, changes: dict):
         clean = {}
         for k, v in changes.items():
@@ -509,9 +655,13 @@ class Engine:
                 continue
             if k == "turn_signal" and v not in ("OFF", "LEFT", "RIGHT"):
                 continue
-            if k == "lens_model" and v not in LENS_MODELS:
+            if k == "lens_model" and (v not in LENS_LABELS or not lens_checkpoint(v).exists()):
+                continue
+            if k == "detector" and (v not in DETECTOR_LABELS or not DETECTOR_CKPTS[v].exists()):
                 continue
             if k == "precision" and v not in PRECISION_LABELS:
+                continue
+            if k == "detector_view" and v not in DETECTOR_VIEW_LABELS:
                 continue
             if isinstance(cur, bool):
                 v = bool(v)
@@ -531,6 +681,8 @@ class Engine:
                 self._new_segment("; ".join(seg_changes))
         if "lens_model" in changed:
             self.recalibrate()
+        if "detector" in changed and self.predictor is not None:
+            self._load_detector(self.controls["detector"])
         if "lane_thresh" in changed and self.predictor is not None:
             self.predictor.lane_thresh = self.controls["lane_thresh"]
         if "conf_scale" in changed and self.predictor is not None:
@@ -577,11 +729,16 @@ class Engine:
         c = self.controls
         return {"view": VIEW_LABELS[c["view"]], "crop_top": c["crop_top"], "lane_thresh": c["lane_thresh"],
                 "conf_scale": c["conf_scale"], "warnings": c["warnings"], "turn_signal": c["turn_signal"],
-                "lens_model": LENS_LABELS[c["lens_model"]], "precision": c.get("precision", "fp32")}
+                "lens_model": LENS_LABELS[c["lens_model"]], "detector": DETECTOR_LABELS[c.get("detector", "yolo26n_run2")],
+                "precision": c.get("precision", "fp32"),
+                "detector_view": DETECTOR_VIEW_LABELS[c.get("detector_view", "virtual")]}
 
     # -------------------------------------------------------------- model setup
     def _load_models(self):
-        self.predictor = PipelinePredictor(lane_checkpoint=DEFAULT_LANE_CKPT, object_checkpoint=DEFAULT_OBJECT_CKPT,
+        if not DETECTOR_CKPTS[self.controls["detector"]].exists():      # e.g. a release without run_2's weights
+            self.controls["detector"] = "yolo26n_run1"
+        self.predictor = PipelinePredictor(lane_checkpoint=DEFAULT_LANE_CKPT,
+                                           object_checkpoint=DETECTOR_CKPTS[self.controls["detector"]],
                                            device=self.device, lane_thresh=self.controls["lane_thresh"],
                                            lane_num_points=100, obj_conf_thresh=CLASS_THRESH)
         self._apply_conf_scale()
@@ -589,6 +746,22 @@ class Engine:
         self.predictor._run_lanes([dummy, dummy])
         self.predictor._run_objects([dummy, dummy])
         self.branches = {k: Branch(k, self.predictor) for k in BRANCHES}
+
+    def _load_detector(self, name):
+        """Swap the vehicle detector in place (same classes, same thresholds); the lane model and lens stay."""
+        from ultralytics import YOLO
+        self._set_status(self.status["state"], f"Loading {DETECTOR_LABELS[name]}")
+        p = self.predictor
+        model = YOLO(str(DETECTOR_CKPTS[name]))
+        dummy = np.zeros((384, 640, 3), np.uint8)          # warm-up before the swap, so no frame waits for it
+        model.predict(source=[dummy, dummy], imgsz=p.object_imgsz, conf=0.001, device=str(p.device),
+                      **_yolo_precision(bool(getattr(p, "_half", False))), verbose=False)
+        with self.lock:
+            p.object_model = model
+            names = model.names
+            p.class_names = names if isinstance(names, dict) else dict(enumerate(names))
+            self._apply_conf_scale()
+        self._set_status(self.status["state"], f"Vehicle detector: {DETECTOR_LABELS[name]}")
 
     def _apply_conf_scale(self):
         s = self.controls["conf_scale"]
@@ -605,7 +778,7 @@ class Engine:
         src = self.source
         name = self.controls["lens_model"]
         n = self.controls["calib_samples"]
-        self._set_status("calibrating", f"Estimating the lens with {LENS_LABELS[name]} on {n} frames...")
+        self._set_status("calibrating", f"Estimating using {LENS_LABELS[name]}")
         t0 = time.perf_counter()
         frames = [centre_square(f) for f in src.calibration_frames(n)]
         if not frames:
@@ -619,12 +792,26 @@ class Engine:
         t_model = time.perf_counter() - t1
         params = [p[c] for c in ("k1", "k2", "k3", "k4", "fx", "fy", "cx", "cy")]
         und = FisheyeUndistorter(params, size=WORK_SIDE, f_new=(params[4] + params[5]) / 2.0)
+        # re-aimed views: the lens in pixels of the whole original frame (it was fitted on the resized centre
+        # square), then the driving direction from optical flow
+        t2 = time.perf_counter()
+        side = min(src.w, src.h)
+        s = side / WORK_SIDE
+        full = params[:4] + [params[4] * s, params[5] * s, params[6] * s + (src.w - side) // 2,
+                             params[7] * s + (src.h - side) // 2]
+        heading, used = heading_from_pairs(src.motion_pairs(), full)
+        virtual = VirtualViews(full, heading, lane_size=LANE_VIEW_SIZE, object_size=OBJ_VIEW_SIZE,
+                               object_horizon=OBJ_VIEW_HORIZON)
+        t_heading = time.perf_counter() - t2
         th = np.radians(np.linspace(0, 90, 46))
         k1, k2, k3, k4, f = params[0], params[1], params[2], params[3], params[4]
         r = f * (th + k1 * th ** 3 + k2 * th ** 5 + k3 * th ** 7 + k4 * th ** 9)
         with self.lock:
             self.undistorter = und
+            self.virtual = virtual
             self.calib = {"model": LENS_LABELS[name], "model_key": name, "samples": len(frames),
+                          "heading": {"yaw_deg": round(virtual.yaw_deg, 1), "pitch_deg": round(virtual.pitch_deg, 1),
+                                      "pairs_used": used, "seconds": round(t_heading, 2)},
                           "params": {k: p[k] for k in ("fx", "k1", "k2", "k3", "k4", "cx", "cy")},
                           "std": {k: p["std"][k] for k in ("fx", "k1", "k2", "k3", "k4")},
                           "read_s": t_read, "model_s": t_model, "model_ms_per_frame": 1000 * t_model / len(frames),
@@ -708,8 +895,10 @@ class Engine:
             if self.source is not None:
                 self.source.close()
             self.source, self.source_info, self.undistorter, self.calib = None, None, None, None
+            self.virtual = None
+            self.camera_delay = None                # it belonged to the old source
             self.controls["playing"] = False
-        self._set_status("opening", f"Opening {spec}...")
+        self._set_status("opening", f"Opening {public(spec)}...")
         try:
             src = open_any(kind, spec)
         except Exception as e:                      # noqa: BLE001
@@ -717,6 +906,9 @@ class Engine:
             return
         with self.lock:
             self.source, self.source_info = src, src.info()
+            if src.live:                            # this camera's earlier screen-flash measurement, if any
+                d = load_camera_delays().get(delay_key(src.kind, src.spec))
+                self.camera_delay = {**d, "source": delay_key(src.kind, src.spec)} if d else None
             self.position = {"t": 0.0, "frame": 0}
             self._reset_stats_locked(f"Opened {src.name}")
             for b in self.branches.values():
@@ -736,21 +928,38 @@ class Engine:
         sq = centre_square(frame)
         run = VIEW_BRANCHES[c["view"]]
         top = int(WORK_SIDE * c["crop_top"])
-        inputs, prep, whole = {}, {}, {}
+        virtual = c["detector_view"] == "virtual" and self.virtual is not None
+        inputs, lane_inputs, prep, whole = {}, {}, {}, {}
         for k in run:
             t0 = time.perf_counter()
-            img = sq if k == "fisheye" else self.undistorter(sq)
-            whole[k] = img
-            inputs[k] = np.ascontiguousarray(img[top:])
+            if k == "undistorted" and virtual:      # re-aimed views from the whole frame; no crop
+                lane_inputs[k] = self.virtual.lane_view(frame)
+                inputs[k] = self.virtual.object_view(frame)
+                whole[k] = None
+            else:
+                img = sq if k == "fisheye" else self.undistorter(sq)
+                whole[k] = img
+                inputs[k] = lane_inputs[k] = np.ascontiguousarray(img[top:])
             prep[k] = (time.perf_counter() - t0) * 1e3
 
-        batch = [inputs[k] for k in run]
         t0 = time.perf_counter()
-        lanes = self.predictor._run_lanes(batch)
+        lanes = self.predictor._run_lanes([lane_inputs[k] for k in run])
         lane_ms = (time.perf_counter() - t0) * 1e3
         t0 = time.perf_counter()
-        objs = self.predictor._run_objects(batch)
+        objs = self.predictor._run_objects([inputs[k] for k in run])
         obj_ms = (time.perf_counter() - t0) * 1e3
+        if "undistorted" in run:
+            und = self.branches["undistorted"]
+            # re-aimed view: a car on the road has its bottom below the horizon (at 45%), and a near truck touches
+            # the top edge and fills the height, so those two rules are off; square view: the Branch defaults
+            f = und.pipe.show_object_filter
+            f.min_bottom_ratio = OBJ_VIEW_HORIZON - VIRTUAL_HORIZON_MARGIN if virtual else 0.5
+            f.top_edge_ratio = 0.0 if virtual else 0.05
+            f.max_height_ratio = 1.0 if virtual else 0.9
+            if virtual:                              # lane-view pixels -> the vehicle view that is drawn
+                und.pipe.virtual_views = self.virtual
+                i = run.index("undistorted")
+                lanes[i] = und.pipe._lanes_to_object_view(lanes[i])
 
         now = time.perf_counter()
         self.perf.append(now)
@@ -773,6 +982,9 @@ class Engine:
                                                          size=VIEW_SIZE))
 
         for k, vis in out.items():
+            if vis.shape[0] != vis.shape[1]:        # 16:9 re-aimed view: pad to the square video slot
+                pad = vis.shape[1] - vis.shape[0]
+                vis = cv2.copyMakeBorder(vis, pad // 2, pad - pad // 2, 0, 0, cv2.BORDER_CONSTANT, value=(30, 30, 30))
             self._publish(k, cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes())
         if self.totals["frames"] % 3 == 0:
             thumb = cv2.resize(frame, (320, int(frame.shape[0] * 320 / frame.shape[1])), interpolation=cv2.INTER_AREA)
@@ -781,9 +993,14 @@ class Engine:
             self._write_record(out, c)
 
         total_ms = (time.perf_counter() - t_start) * 1e3
+        und_ms = sum(prep.values())             # undistortion map or re-aimed views (the fisheye crop is ~0 ms)
+        warn_ms = sum(r["warn_ms"] for r in recs.values())
         row = {"n": self.totals["frames"], "wall_s": time.time(), "video_t": t, "frame": idx,
                "view": c["view"], "dropped": dropped, "lane_ms": lane_ms, "obj_ms": obj_ms,
-               "total_ms": total_ms, "proc_fps": proc_fps, "b": recs}
+               "total_ms": total_ms, "proc_fps": proc_fps, "b": recs,
+               # delay parts (DELAY_STAGES); "output" is the rest of total_ms, so the parts add up to it exactly
+               "read_ms": self.source.last_read_ms, "und_ms": und_ms, "warn_ms": warn_ms,
+               "out_ms": max(0.0, total_ms - und_ms - lane_ms - obj_ms - warn_ms)}
         with self.lock:
             seg = c["_segment"]
             if not any(s is seg for s in self.segments[-3:]):   # statistics were reset meanwhile
@@ -894,8 +1111,13 @@ class Engine:
                 "recording": None if self.recording is None else
                 {"frames": self.recording["frames"], "seconds": now - self.recording["since"]},
                 "recordings": list(self.recordings[:10]),
-                "options": {"view": VIEW_LABELS, "pacing": PACING_LABELS, "lens_model": LENS_LABELS,
-                            "precision": PRECISION_LABELS},
+                "delay": {"parts": self.delay_parts(), "labels": DELAY_STAGES},   # page's delay bar = Grafana's
+                "camera_delay": None if self.camera_delay is None else
+                {k: v for k, v in self.camera_delay.items() if k != "source"},
+                "options": {"view": VIEW_LABELS, "pacing": PACING_LABELS,
+                            "lens_model": {k: v for k, v in LENS_LABELS.items() if lens_checkpoint(k).exists()},
+                            "detector": {k: v for k, v in DETECTOR_LABELS.items() if DETECTOR_CKPTS[k].exists()},
+                            "precision": PRECISION_LABELS, "detector_view": DETECTOR_VIEW_LABELS},
             }
 
     # -------------------------------------------------------------- feedback + monitoring
@@ -923,13 +1145,35 @@ class Engine:
             frames = {v: self.frames[v] for v in views}
         return frames, context
 
+    def delay_parts(self) -> dict:
+        """Mean delay per stage (DELAY_STAGES keys, ms) over the frames processed in the last DELAY_WINDOW_S;
+        {} when nothing was processed in that time (paused, stopped). camera_to_laptop only when measured."""
+        with self.lock:
+            now = time.time()
+            rows = []
+            for r in reversed(self.records):
+                if now - r["wall_s"] > DELAY_WINDOW_S:
+                    break
+                rows.append(r)
+            cam = self.camera_delay
+            live = self.source is not None and self.source.live
+        if not rows:
+            return {}
+        mean = lambda k: sum(r[k] for r in rows) / len(rows)          # noqa: E731
+        out = {"camera_to_laptop": cam["ms"]} if cam and live else {}
+        out.update(frame_wait=mean("read_ms"), undistortion=mean("und_ms"), lane_detector=mean("lane_ms"),
+                   vehicle_detector=mean("obj_ms"), warnings=mean("warn_ms"), output=mean("out_ms"))
+        return out
+
     def metric_gauges(self) -> list:
+        delay = self.delay_parts()
         with self.lock:
             last = self.records[-1] if self.records else None
             t = dict(self.totals)
             lc = {k: dict(v) for k, v in self.level_counts.items()}
             state = self.status["state"]
             prec = self.controls.get("precision", "fp32")
+            cam = self.camera_delay
         g = [
             ("dashboard_frames_processed_total", "Frames processed since the statistics were reset", "counter",
              [({}, t["frames"])]),
@@ -950,6 +1194,13 @@ class Engine:
                 ("dashboard_detections", "Vehicle detections on the last frame", "gauge",
                  [({"input": k}, r["dets"]) for k, r in last["b"].items()]),
             ]
+        if delay:
+            g.append(("dashboard_delay_ms", f"Delay per stage from the camera to the warning, mean over the last "
+                      f"{DELAY_WINDOW_S:g} s of frames (camera_to_laptop: latest screen-flash measurement)", "gauge",
+                      [({"stage": k, "name": DELAY_STAGES[k]}, v) for k, v in delay.items()]))
+        if cam:
+            g.append(("dashboard_camera_delay_measured_ms", "Latest screen-flash measurement of the camera-to-laptop "
+                      "delay of the open live source", "gauge", [({}, cam["ms"])]))
         return g
 
     # -------------------------------------------------------------- exports
@@ -984,13 +1235,13 @@ class Engine:
         metrics = ["frames", "lanes", "ego", "lane_conf", "dets", "det_conf", "tracks", "new_ids_per_min", "warn",
                    "prep_ms"]
         w.writerow(["segment", "wall_time", "change", "video_from_s", "video_to_s", "detector_input", "crop_top",
-                    "lane_thresh", "conf_scale", "warnings", "turn_signal", "lens_model"]
+                    "lane_thresh", "conf_scale", "warnings", "turn_signal", "lens_model", "detector", "undistorted_framing"]
                    + [f"{k}_{m}" for k in BRANCHES for m in metrics])
         for s in snap:
             st = s["settings"]
             line = [s["id"], s["wall"], s["change"], round(s["start_video_t"], 2), round(s["end_video_t"], 2),
                     st["view"], st["crop_top"], st["lane_thresh"], st["conf_scale"], st["warnings"],
-                    st["turn_signal"], st["lens_model"]]
+                    st["turn_signal"], st["lens_model"], st.get("detector", ""), st.get("detector_view", "")]
             for k in BRANCHES:
                 sm = s["stats"][k] or {}
                 line += ["" if sm.get(m) is None else round(sm[m], 4) for m in metrics]

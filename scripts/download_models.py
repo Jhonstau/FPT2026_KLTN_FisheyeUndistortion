@@ -1,7 +1,7 @@
-"""Download the six checkpoints from the GitHub release into models/<name>/<name>.pt.
+"""Download the nine checkpoints from the GitHub release into models/<name>/<name>.pt.
 
     python scripts/download_models.py                          # all checkpoints
-    python scripts/download_models.py --models MobileViTv2     # only some
+    python scripts/download_models.py --models OurModel        # only some
     python scripts/download_models.py --force                  # download again even if the file is there
 
 Only the Python standard library is needed. Every file is checked against its SHA-256 hash.
@@ -13,13 +13,18 @@ import urllib.request
 from pathlib import Path
 
 REPO = "Jhonstau/FPT2026_KLTN_FisheyeUndistortion"
-TAG = "models-v1"
+TAG = "models-v2"
 SHA256 = {
-    "MobileViTv2": "936d55a019f67d2c151b99ac9a025ab471772db9ec8a85ef8b0bc1bc00094817",
-    "InceptionV3": "3eb686fb652352b2a873da6ed0d2244a8edba073adac03a87caa7f8be93bdb92",
-    "TinyCNN": "3a15373e2360a3d40ee4537360095703506aae8d96fad158b16d071674f58717",
-    "MobileViTv2_NoAttention": "2f1f6ddeca6322d99d38e8a6f4f65ca28c2e80bba0588f3f589171c8d4f1288c",
+    # lens estimation: our model, the two baselines, the three ablation runs of our model
+    "OurModel": "9a36947458d18bfbe22fffca392af760c323be02bd4cccd9fdf53a9d14f4dc98",
+    "TinyCNN": "82b75ced09513416bede0223d17a30415bd5b41af4868c440532c7ed0a6eea0f",
+    "SingleNet": "0c5d508c89302f72451f5dedc3db6034efd7f0d756681a75aaa3d3570ff1d6bf",   # 240 MB, not in git
+    "OurModel_NoAttention": "d0ea9a9fbc107913626b78a9ec90a4488d470d33b389b0999821c2100f315e5c",
+    "OurModel_BaselineLoss": "675f858d586dbd9f6136be26509adacb0ca2d792a6d0de99501637e345e740d1",
+    "OurModel_NoAttention_BaselineLoss": "1b2235cf8c7070724ae7c4a14eb96a0554a27ddf5f7a14d1b12a4a2155bc9e45",
+    # lane and vehicle detection
     "BezierLaneNet": "65909ba8d3cd1a4425221e13df89e88e0be7ffad79f9ef6541bb3c4a57f2d7c9",
+    "YOLO26n_run2": "44a02f844d7127466742194c22a9b04167459901f11ca5692d23d9943f4b40e4",
     "YOLO26n": "4d269f09139d16c5122f11a2f3f550caac289992e346bce34ced02fd46f59c97",
 }
 MODELS = list(SHA256)

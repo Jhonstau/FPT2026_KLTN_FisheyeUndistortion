@@ -1,5 +1,6 @@
-"""Lens models: the curve least-squares layer and the TinyCNN shape (no checkpoint needed), and the three report
-models and the ablation model loaded from their checkpoints (skipped when models/<name>/<name>.pt is missing, for example in CI)."""
+"""Lens models: the curve least-squares layer, the TinyCNN and Our Model shapes (no checkpoint needed), and Our Model,
+the two baselines and the three ablation runs loaded from their checkpoints (skipped when models/<name>/<name>.pt is
+missing, for example in CI)."""
 import numpy as np
 import pytest
 import torch
@@ -30,14 +31,25 @@ def test_curve_round_trip():
 
 
 def test_tinycnn_shape_and_size():
-    m = TinyCNN(width=1.5, img_size=224).eval()
+    m = TinyCNN().eval()
     with torch.no_grad():
-        assert m(torch.zeros(2, 3, 224, 224)).shape == (2, 8)
-    assert sum(p.numel() for p in m.parameters()) == 285_976          # 0.29 M in the report
+        assert m(torch.zeros(2, 3, 224, 224)).shape == (2, 5)
+    assert sum(p.numel() for p in m.parameters()) == 216_965          # 0.22 M in the report
+    assert sum(p.numel() for p in TinyCNN(num_outputs=38, hidden=0).parameters()) == 193_190   # the paper's count
 
 
-PARAMS = {"MobileViTv2": 2_482_934, "InceptionV3": 21_801_960, "TinyCNN": 285_976,
-          "MobileViTv2_NoAttention": 1_838_957}
+def test_our_model_ablation_shape():
+    pytest.importorskip("timm")
+    from undistortion.our_model import KannalaBrandtMobileViTv2, apply_ablation
+    n = lambda m: sum(p.numel() for p in m.parameters())               # noqa: E731
+    full = KannalaBrandtMobileViTv2(backbone_name="mobilevitv2_075", pretrained=False)
+    assert n(full) == 3_996_278
+    assert n(apply_ablation(full, {"no_attention": True})) == 2_300_653
+
+
+PARAMS = {"OurModel": 3_996_278, "TinyCNN": 216_965, "SingleNet": 59_796_738,
+          "OurModel_NoAttention": 2_300_653, "OurModel_BaselineLoss": 3_996_278,
+          "OurModel_NoAttention_BaselineLoss": 2_300_653}
 
 
 @pytest.mark.slow

@@ -1,11 +1,12 @@
 """
-Evaluate the lens models (the three of the report and the ablation model) on the test split of the dataset: grid error (pixels), parameter MAE, PSNR and SSIM.
+Evaluate the lens models (Our Model, the two baselines and the three ablation runs) on the test split of the
+dataset: grid error (pixels), parameter MAE, PSNR and SSIM, each the mean over the test images.
 
 Every image is predicted on its own (no median over frames) from the checkpoint in models/<name>/<name>.pt.
 Writes outputs/evaluation/<name>_test.csv (one row per image) and outputs/evaluation/summary.csv.
 
-    python src/undistortion/evaluate.py --data <dataset>/test                     # all four lens checkpoints
-    python src/undistortion/evaluate.py --data <dataset>/test --models MobileViTv2 --limit 500
+    python src/undistortion/evaluate.py --data <dataset>/test                     # all six lens checkpoints
+    python src/undistortion/evaluate.py --data <dataset>/test --models OurModel --limit 500
 
 <dataset>/test holds images/ and labels.csv, as in the dataset published on Kaggle (see README).
 """
@@ -27,7 +28,7 @@ import torch  # noqa: E402
 
 from undistortion.grid_loss import grid_px  # noqa: E402
 from undistortion.image_metrics import psnr_ssim  # noqa: E402
-from undistortion.lens_estimator import ALL_MODELS, LABEL_COLS, ROOT, LensEstimator  # noqa: E402
+from undistortion.lens_estimator import ALL_MODELS, LABEL_COLS, LABELS, ROOT, LensEstimator  # noqa: E402
 
 OUT = ROOT / "outputs" / "evaluation"
 
@@ -52,11 +53,11 @@ def evaluate(name, files, T, device, workers, batch=64):
                         **{f"pred_{c}": P[:, j] for j, c in enumerate(LABEL_COLS)}})
     per.to_csv(OUT / f"{name}_test.csv", index=False)
     n_params = sum(p.numel() for p in est.model.parameters())
-    row = {"model": name, "params_M": n_params / 1e6, "images": len(files), "grid_px_mean": gp.mean(),
-           "grid_px_median": np.median(gp), "psnr_median": np.nanmedian(psnr), "ssim_median": np.nanmedian(ssim)}
+    row = {"model": LABELS[name], "params_M": n_params / 1e6, "images": len(files), "grid_px_mean": gp.mean(),
+           "psnr_mean": np.nanmean(psnr), "ssim_mean": np.nanmean(ssim)}
     row.update({f"mae_{c}": np.abs(P[:, j] - T[:, j]).mean() for j, c in enumerate(LABEL_COLS[:5])})
-    print(f"\r{name}: grid {row['grid_px_mean']:.2f} px, PSNR {row['psnr_median']:.2f} dB, "
-          f"SSIM {row['ssim_median']:.3f}            ")
+    print(f"\r{LABELS[name]}: grid {row['grid_px_mean']:.2f} px, PSNR {row['psnr_mean']:.2f} dB, "
+          f"SSIM {row['ssim_mean']:.3f}            ")
     return row
 
 

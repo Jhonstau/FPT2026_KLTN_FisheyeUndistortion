@@ -9,7 +9,9 @@ frame or both (side by side). Every control can be changed while the video plays
 setting (segment), for the last 10 seconds and for the whole session.
 
 Also served: a still image as input, saved predictions with thumbs up / down and corrected ground truth
-(/api/history), Prometheus metrics (/metrics) and /api/health.
+(/api/history), Prometheus metrics (/metrics) and /api/health. /metrics includes dashboard_delay_ms, the delay
+per stage from the camera to the warning (Grafana's "Delay from camera to warning" bar); its camera-to-laptop part
+comes from the screen-flash test, src/pipeline/measure_camera_delay.py (/api/arrivals, /api/camera_delay).
 """
 import argparse
 import json
@@ -100,7 +102,8 @@ def _cached_state():
         now = time.monotonic()
         if now - _state_cache["t"] > STATE_TTL_S:
             snap = engine.snapshot()
-            snap["sample"] = {"path": str(de.SAMPLE_VIDEO), "exists": de.SAMPLE_VIDEO.exists()}
+            sample = de.sample_video()
+            snap["sample"] = {"path": str(sample), "exists": sample.is_file()}
             _state_cache.update(t=now, body=json.dumps(_clean(snap)).encode(), status=snap["status"])
         return _state_cache["body"], _state_cache["status"]
 
@@ -116,7 +119,7 @@ def open_source():
     body = request.get_json(force=True)
     kind, spec = body.get("kind"), str(body.get("spec", "")).strip().strip('"')
     if kind == "sample":
-        kind, spec = "file", str(de.SAMPLE_VIDEO)
+        kind, spec = "file", str(de.sample_video())
     if kind == "file" and not Path(spec).is_file():
         return jsonify(ok=False, error=f"File not found: {spec}"), 400
     if kind == "camera" and not spec.isdigit():
@@ -239,6 +242,36 @@ def record():
     return jsonify(ok=True)
 
 
+# ------------------------------------------------------------------ camera delay (screen-flash test)
+@app.get("/api/arrivals")
+def arrivals():
+    """Arrival time + grey thumbnail of every live frame since ?since= (perf_counter s): measure_camera_delay.py."""
+    try:
+        since = float(request.args.get("since", 0.0))
+    except ValueError:
+        return jsonify(ok=False, error="since must be a number"), 400
+    return _json({"ok": True, **engine.arrivals(since)})
+
+
+@app.post("/api/camera_delay")
+def camera_delay():
+    """Store the measured camera-to-laptop delay (ms) of the open live source; {"ms": null} clears it."""
+    body = request.get_json(force=True) or {}
+    ms = body.get("ms")
+    if ms is not None and (not isinstance(ms, (int, float)) or isinstance(ms, bool) or not 0 < ms < 10000):
+        return jsonify(ok=False, error="ms must be a number between 0 and 10000, or null"), 400
+    spread = body.get("spread_ms")
+    if spread is not None and (not isinstance(spread, (int, float)) or isinstance(spread, bool)):
+        return jsonify(ok=False, error="spread_ms must be a number"), 400
+    try:
+        flashes = int(body.get("flashes", 0))
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="flashes must be a whole number"), 400
+    if not engine.set_camera_delay(ms, flashes, spread):
+        return jsonify(ok=False, error="No live camera or stream is open"), 409
+    return jsonify(ok=True)
+
+
 @app.get("/stream/<view>")
 def stream(view):
     if view not in engine.frames:
@@ -292,7 +325,7 @@ def main():
 
     engine = de.Engine(device=a.device)
     if a.open:
-        engine.open_source("file", str(de.SAMPLE_VIDEO) if a.open == "sample" else a.open)
+        engine.open_source("file", str(de.sample_video()) if a.open == "sample" else a.open)
     url = f"http://{'127.0.0.1' if a.host == '0.0.0.0' else a.host}:{a.port}"
     print(f"Dashboard: {url}", flush=True)
     if not a.no_browser:

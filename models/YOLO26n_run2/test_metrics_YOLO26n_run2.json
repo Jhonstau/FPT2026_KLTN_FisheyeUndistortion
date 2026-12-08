@@ -1,0 +1,7 @@
+{
+  "metrics/precision(B)": 0.6676,
+  "metrics/recall(B)": 0.4023,
+  "metrics/mAP50(B)": 0.4576,
+  "metrics/mAP50-95(B)": 0.2616,
+  "fitness": 0.2616
+}

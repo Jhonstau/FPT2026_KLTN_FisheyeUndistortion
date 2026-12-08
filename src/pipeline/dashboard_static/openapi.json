@@ -382,6 +382,140 @@
     }
    }
   },
+  "/api/arrivals": {
+   "get": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Arrival time and grey thumbnail of every live frame (camera delay test)",
+    "description": "Used by src/pipeline/measure_camera_delay.py. Times are the dashboard's perf_counter seconds, comparable only on the same computer.",
+    "parameters": [
+     {
+      "name": "since",
+      "in": "query",
+      "schema": {
+       "type": "number",
+       "default": 0
+      },
+      "description": "only frames that arrived after this time"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Frames",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "now": {
+           "type": "number"
+          },
+          "live": {
+           "type": "boolean"
+          },
+          "grid": {
+           "type": "integer"
+          },
+          "frames": {
+           "type": "array",
+           "items": {
+            "type": "array",
+            "description": "[arrival time, grid x grid grey levels]"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "since is not a number",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/camera_delay": {
+   "post": {
+    "tags": [
+     "Live"
+    ],
+    "summary": "Store the measured camera-to-laptop delay of the open live source",
+    "description": "Shown as the first part of the delay bar (page and Grafana, dashboard_delay_ms{stage=\"camera_to_laptop\"}). Saved per camera (stream address without its login, or camera number) and loaded again whenever that camera is opened. ms null clears it and forgets the saved value.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "ms"
+        ],
+        "properties": {
+         "ms": {
+          "type": "number",
+          "nullable": true,
+          "minimum": 0,
+          "maximum": 10000,
+          "exclusiveMinimum": true,
+          "exclusiveMaximum": true
+         },
+         "flashes": {
+          "type": "integer"
+         },
+         "spread_ms": {
+          "type": "number",
+          "nullable": true
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid value",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "No live camera or stream is open",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/stream/{view}": {
    "get": {
     "tags": [
@@ -903,9 +1037,19 @@
      "lens_model": {
       "type": "string",
       "enum": [
-       "MobileViTv2",
-       "InceptionV3",
-       "TinyCNN"
+       "OurModel",
+       "TinyCNN",
+       "SingleNet",
+       "OurModel_NoAttention",
+       "OurModel_BaselineLoss",
+       "OurModel_NoAttention_BaselineLoss"
+      ]
+     },
+     "detector": {
+      "type": "string",
+      "enum": [
+       "yolo26n_run2",
+       "yolo26n_run1"
       ]
      },
      "calib_samples": {
@@ -917,6 +1061,14 @@
        "fp32",
        "fp16"
       ]
+     },
+     "detector_view": {
+      "type": "string",
+      "enum": [
+       "virtual",
+       "square"
+      ],
+      "description": "Framing of the undistorted input: virtual = camera re-aimed along the driving direction (default), square = centre square with the camera's own aim and the crop top cut"
      }
     }
    },

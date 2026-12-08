@@ -42,6 +42,7 @@ def client(tmp_path, monkeypatch):
     fake.UPLOAD_DIR = tmp_path / "uploads"
     fake.RECORD_DIR = tmp_path / "recordings"
     fake.SAMPLE_VIDEO = tmp_path / "missing.mp4"
+    fake.sample_video = lambda: fake.SAMPLE_VIDEO
     fake.BRANCHES = ("fisheye", "undistorted")
     fake.IMAGE_EXT = {".jpg", ".jpeg", ".png"}
     monkeypatch.setitem(sys.modules, "dashboard_engine", fake)

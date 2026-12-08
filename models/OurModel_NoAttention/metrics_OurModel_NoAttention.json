@@ -1,0 +1,59 @@
+{
+  "run_name": "MobileViTv2-0.75 ablation run_1 (no attention)",
+  "model": "mobilevitv2_075",
+  "params": 2300653,
+  "gmac": 0.89860224,
+  "img_size": 256,
+  "outputs": [
+    "k1",
+    "k2",
+    "k3",
+    "k4",
+    "f"
+  ],
+  "best_epoch": 24,
+  "epochs_run": 54,
+  "stop_reason": "early stop at epoch 54 (30 epochs without a better val px)",
+  "best_val_grid_px": 5.664975643157959,
+  "test": {
+    "grid_px": 5.611134052276611,
+    "grid_px_median": 4.853863716125488,
+    "mae": {
+      "k1": 0.008736290037631989,
+      "k2": 0.017842063680291176,
+      "k3": 0.005212048999965191,
+      "k4": 0.0007131242309696972,
+      "f": 10.138343811035156
+    },
+    "loss": {
+      "loss": 0.08845479786396027,
+      "grid_term": 0.010919308289885521,
+      "huber_term": 0.0775354877114296
+    }
+  },
+  "latency": {
+    "t4_fp32_ms": 6.323702335357666,
+    "t4_fp16_ms": 8.960347175598145
+  },
+  "train_hours": 3.796706298126115,
+  "total_hours": 3.799929750892851,
+  "smoke": false,
+  "config": {
+    "run_name": "MobileViTv2-0.75 ablation run_1 (no attention)",
+    "no_attention": true,
+    "baseline_loss": false,
+    "model_name": "mobilevitv2_075",
+    "img_size": 256,
+    "batch": 64,
+    "epochs": 150,
+    "lr": 0.0003,
+    "lr_head": 0.001,
+    "wd": 0.05,
+    "warmup_epochs": 3,
+    "patience": 30,
+    "seed": 42,
+    "data_subdir": "D",
+    "train_stop_h": 11.25,
+    "hard_stop_h": 11.5
+  }
+}

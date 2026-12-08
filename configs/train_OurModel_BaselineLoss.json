@@ -1,0 +1,18 @@
+{
+  "run_name": "MobileViTv2-0.75 ablation run_2 (baseline loss)",
+  "no_attention": false,
+  "baseline_loss": true,
+  "model_name": "mobilevitv2_075",
+  "img_size": 256,
+  "batch": 64,
+  "epochs": 150,
+  "lr": 0.0003,
+  "lr_head": 0.001,
+  "wd": 0.05,
+  "warmup_epochs": 3,
+  "patience": 30,
+  "seed": 42,
+  "data_subdir": "D",
+  "train_stop_h": 11.25,
+  "hard_stop_h": 11.5
+}

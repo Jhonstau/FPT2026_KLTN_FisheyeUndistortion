@@ -60,7 +60,7 @@ def architecture():
     box(ax, 4.5, 7.1, 6.6, 1.8, "HTTP server (waitress) and REST API (Flask)",
         ["/api/state, /api/open, /api/control, /api/feedback, /api/history", "/stream (MJPEG), /metrics, /api/docs"])
     box(ax, 4.5, 3.0, 6.6, 3.6, "Processing engine (background thread)", [], edge=ORANGE, fill=ORANGE_BG)
-    sub = [("Lens estimation", "MobileViTv2, once per video"), ("Undistortion", "cv2.remap, every frame"),
+    sub = [("Lens estimation", "Our Model, once per video"), ("Undistortion", "cv2.remap, every frame"),
            ("Detection", "YOLO26n, BezierLaneNet"), ("Tracking and warnings", "OC-SORT, rule module")]
     for i, (t, s) in enumerate(sub):
         xx = 4.75 + (i % 2) * 3.2
@@ -100,7 +100,7 @@ def sequence():
         (1, 2, "POST /api/open {kind, spec}", False),
         (2, 3, "open the video, start the thread", False),
         (2, 1, "200 OK", True),
-        (3, 4, "MobileViTv2 on 40 sampled frames", False),
+        (3, 4, "Our Model on 40 sampled frames", False),
         (4, 3, "lens per frame; median curve, 8 lens parameters", True),
         (3, 3, "build the undistortion map once", False),
         ("loop", "for every frame"),

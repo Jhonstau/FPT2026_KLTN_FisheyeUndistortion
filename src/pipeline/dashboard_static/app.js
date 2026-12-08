@@ -192,10 +192,12 @@ const ICON = {
   pacing: "M13 3 4 14h6l-1 7 9-11h-6l1-7z",
   precision: "M4 7h16v2H4zm0 4h10v2H4zm0 4h16v2H4z",
   lens: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z",
+  aim: "M11 2h2v4h-2zm0 16h2v4h-2zM2 11h4v2H2zm16 0h4v2h-4zm-6-3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
   frames: "M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z",
   tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
   warn: "M12 3 2 20h20L12 3zm1 13h-2v2h2v-2zm0-6h-2v5h2v-5z",
   turn: "M14 6l-1.4 1.4 3.6 3.6H4v2h12.2l-3.6 3.6L14 18l6-6z",
+  box: "M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z",
   car: "M5 11l1.5-4.5h11L19 11v6h-2v2h-2v-2H9v2H7v-2H5v-6zm2.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z",
   hud: "M3 4h18v12H3zm2 2v8h14V6zM8 18h8v2H8z",
   loop: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
@@ -208,7 +210,7 @@ const CALIB_N = { 10: "10 frames", 20: "20 frames", 40: "40 frames", 80: "80 fra
 const TURN = { LEFT: "Left", OFF: "Off", RIGHT: "Right" };
 const VEH = { 1.8: "Car (1.8 m)", 0.8: "Motorbike (0.8 m)" };
 const SLIDERS = {
-  crop_top: { label: "Crop top", min: 0, max: 0.6, step: 0.05, fmt: (v) => Math.round(v * 100) + " %", help: "Removes sky and bonnet before detection." },
+  crop_top: { label: "Crop top", min: 0, max: 0.6, step: 0.05, fmt: (v) => Math.round(v * 100) + " %", help: "Removes sky and bonnet before detection. Not used by the re-aimed undistorted view." },
   lane_thresh: { label: "Lane existence threshold", min: 0.5, max: 0.99, step: 0.01, fmt: (v) => v.toFixed(2), help: "0.80 was chosen on the validation set." },
   conf_scale: { label: "Vehicle confidence thresholds", min: 0.5, max: 2, step: 0.05, fmt: (v) => "× " + v.toFixed(2), help: "Multiplies the per-class thresholds." },
 };
@@ -221,6 +223,8 @@ function menuItems() {
     { k: "precision", icon: "precision", label: "Precision", opts: o.precision, short: (v) => v.toUpperCase() },
     "sep",
     { k: "lens_model", icon: "lens", label: "Lens model", opts: o.lens_model, short: (v) => (o.lens_model[v] || v).split("(")[0].trim() },
+    o.detector && Object.keys(o.detector).length > 1 && { k: "detector", icon: "box", label: "Vehicle detector", opts: o.detector, short: (v) => (o.detector[v] || v).replace("YOLO26n ", "") },
+    o.detector_view && { k: "detector_view", icon: "aim", label: "Undistorted framing", opts: o.detector_view, short: (v) => (v === "virtual" ? "Re-aimed" : "Square") },
     { k: "calib_samples", icon: "frames", label: "Lens estimate", opts: CALIB_N, action: "Re-estimate now" },
     { k: "thresholds", icon: "tune", label: "Thresholds", sliders: true },
     "sep",
@@ -269,7 +273,7 @@ $("#menu").addEventListener("click", (e) => {
   if (b.dataset.back !== undefined) { menuPath = "root"; return renderMenu(); }
   if (b.dataset.sub) { menuPath = b.dataset.sub; return renderMenu(); }
   if (b.dataset.toggle) { control(b.dataset.toggle, !S.controls[b.dataset.toggle]); return renderMenu(); }
-  if (b.dataset.action === "recal") { api("/api/recalibrate", {}); toast("Re-estimating the lens…"); return closeMenu(); }
+  if (b.dataset.action === "recal") { api("/api/recalibrate", {}); toast(`Estimating using ${S && S.options ? S.options.lens_model[S.controls.lens_model] : "the lens model"}`); return closeMenu(); }
   if (b.dataset.set) {
     const k = b.dataset.set, cur = S.controls[k];
     const v = typeof cur === "number" ? parseFloat(b.dataset.v) : b.dataset.v;
@@ -394,7 +398,7 @@ function render() {
   const c = S.controls, st = S.status, src = S.source;
   const paused = st.state === "running" && !c.playing;
   $("#status").dataset.state = paused ? "idle" : st.state;
-  $("#status-text").textContent = paused ? "Paused" : STATE_TEXT[st.state] || st.state;
+  $("#status-text").textContent = paused ? "Paused" : st.state === "calibrating" ? st.message : STATE_TEXT[st.state] || st.state;
   $("#status").title = st.message;
   const errEl = $("#src-err");
   if (st.state === "error") { showErr(new Error(st.message)); errEl.dataset.from = "status"; }
@@ -410,8 +414,8 @@ function render() {
   const busy = ["opening", "calibrating", "loading"].includes(st.state);
   $("#cover").hidden = !!src && !busy;
   if (busy) {
-    $("#cover-title").textContent = st.state === "calibrating" ? "Estimating the lens…" : st.state === "loading" ? "Loading the models…" : "Opening…";
-    $("#cover-sub").textContent = st.message;
+    $("#cover-title").textContent = st.state === "calibrating" ? st.message : st.state === "loading" ? "Loading the models…" : "Opening…";
+    $("#cover-sub").textContent = st.state === "calibrating" ? "" : st.message;   // estimating: one line only
     $("#cover-open").hidden = true;
   } else {
     $("#cover-title").textContent = "No video open";
@@ -478,6 +482,7 @@ function render() {
   $("#s-len").textContent = src ? (src.live ? "live" : isImage ? "1 frame" : `${clock(src.duration)} (${fint(src.frames)} frames)`) : "–";
   $("#m-device").textContent = S.device === "cuda" ? `GPU · ${S.gpu}` : "CPU";
   renderLens();
+  renderDelay();
 
   renderSummary();
   if (!$("#desc-more").hidden && !$("#tab-live").hidden) {
@@ -510,7 +515,7 @@ function renderLens() {
   lastCalibKey = key;
   const tb = $("#params tbody");
   if (!cal) {
-    $("#lens-sub").textContent = S.status.state === "calibrating" ? "estimating…" : "–";
+    $("#lens-sub").textContent = "–";
     tb.innerHTML = `<tr><td class="muted">${S.status.state === "calibrating" ? esc(S.status.message) : "Open a source to estimate the lens."}</td></tr>`;
     drawLine($("#lens-chart"), null);
     lastCalibKey = S.status.state === "calibrating" ? null : key;
@@ -573,6 +578,46 @@ function renderThroughput() {
   $("#stages").innerHTML = parts.map(([l, v]) =>
     `<div class="stage"><span>${l}</span><div class="track"><div class="fill" style="width:${(100 * v) / mx}%"></div></div><span class="num">${f(v, 1)} ms</span></div>`).join("");
 }
+
+// ------------------------------------------------------------------ delay bar (camera to warning)
+// one bar whose width is 1 s (2 s, 3 s ... when the delay is longer), filled from the left by each stage; the same
+// colours and numbers as Grafana's "Delay from camera to warning" panel
+const DELAY_COLORS = { camera_to_laptop: "#5794F2", frame_wait: "#FADE2A", undistortion: "#B877D9",
+  lane_detector: "#FF9830", vehicle_detector: "#F2495C", warnings: "#73BF69", output: "#8AB8FF" };
+let delayHover = null;
+function renderDelay() {
+  const D = S.delay, parts = (D && D.parts) || {};
+  const keys = Object.keys(DELAY_COLORS).filter((k) => isNum(parts[k]));
+  $("#delaybar").hidden = !keys.length;
+  if (!keys.length) return;
+  const total = keys.reduce((s, k) => s + parts[k], 0);
+  const scale = Math.max(1000, Math.ceil(total / 1000) * 1000);
+  $("#db-total").textContent = `${f(total, 0)} ms`;
+  $("#db-track").innerHTML = keys.map((k) =>
+    `<div class="db-seg" data-k="${k}" style="width:${(100 * parts[k]) / scale}%;background:${DELAY_COLORS[k]}"></div>`).join("");
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * scale);
+  $("#db-scale").innerHTML = ticks.map((v, i) =>
+    `<span style="left:${(100 * v) / scale}%">${v === 0 ? "0" : v % 1000 === 0 ? `${v / 1000} s` : `${v} ms`}</span>`).join("");
+  $("#db-legend").innerHTML = Object.keys(DELAY_COLORS).map((k) => isNum(parts[k])
+    ? `<span><i style="background:${DELAY_COLORS[k]}"></i>${esc(D.labels[k])}</span>`
+    : `<span class="off" title="Point the camera at this screen and run src/pipeline/measure_camera_delay.py"><i style="background:${DELAY_COLORS[k]};opacity:.35"></i>${esc(D.labels[k])}: not measured</span>`).join("");
+  if (delayHover !== null) showDelayTip();
+}
+function showDelayTip() {
+  const D = S.delay, parts = (D && D.parts) || {}, tip = $("#db-tip");
+  const keys = Object.keys(DELAY_COLORS).filter((k) => isNum(parts[k]));
+  const total = keys.reduce((s, k) => s + parts[k], 0), scale = Math.max(1000, Math.ceil(total / 1000) * 1000);
+  tip.innerHTML = keys.map((k) => `<div class="${k === delayHover.k ? "on" : ""}"><span><i style="background:${DELAY_COLORS[k]}"></i>${esc(D.labels[k])}</span><b>${f(parts[k], 1)} ms</b></div>`).join("")
+    + `<div><span>Unused (of ${scale / 1000} s)</span><b>${f(Math.max(0, scale - total), 0)} ms</b></div>`;
+  tip.style.left = `${Math.min(delayHover.x, $("#delaybar").clientWidth - 250)}px`;
+  tip.hidden = false;
+}
+$("#db-track").addEventListener("mousemove", (e) => {
+  const seg = e.target.closest(".db-seg"), box = $("#delaybar").getBoundingClientRect();
+  delayHover = { k: seg ? seg.dataset.k : null, x: e.clientX - box.left + 12 };
+  showDelayTip();
+});
+$("#db-track").addEventListener("mouseleave", () => { delayHover = null; $("#db-tip").hidden = true; });
 
 // ------------------------------------------------------------------ charts
 function smooth(rows, key) {

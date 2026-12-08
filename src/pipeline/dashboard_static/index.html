@@ -139,6 +139,14 @@
         <div class="meta-line" id="meta-line">Open a source to start</div>
       </div>
     </div>
+    <!-- delay from camera to warning: one bar, its width is 1 s, filled by each stage (same numbers as Grafana) -->
+    <section class="delaybar" id="delaybar" hidden aria-label="Delay from camera to warning">
+      <div class="db-head"><span class="tg-label">Delay from camera to warning</span><span class="db-total" id="db-total">–</span></div>
+      <div class="db-track" id="db-track"></div>
+      <div class="db-scale" id="db-scale"></div>
+      <div class="db-legend" id="db-legend"></div>
+      <div class="db-tip" id="db-tip" hidden></div>
+    </section>
     <section class="toolbar" aria-label="Capture and export">
       <div class="tool-group">
         <span class="tg-label">Capture</span>

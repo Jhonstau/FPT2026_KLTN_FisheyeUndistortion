@@ -17,9 +17,9 @@ def predictor():
 
 def street_frame():
     import cv2
-    video = P.PROJECT_ROOT / "media" / "sample.mp4"
+    video = P.find_sample_video()
     if not video.exists():
-        pytest.skip("media/sample.mp4 not present")
+        pytest.skip("no sample video (media/sample.mp4 or media/sample_video.*)")
     cap = cv2.VideoCapture(str(video))
     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     cap.set(cv2.CAP_PROP_POS_FRAMES, min(3000, n // 2))
@@ -71,3 +71,13 @@ def test_undistorter_identity_shape():
     und = P.FisheyeUndistorter([0, 0, 0, 0, 200.0, 200.0, 320.0, 320.0], size=640)
     out = und(np.zeros((640, 640, 3), np.uint8))
     assert out.shape[2] == 3 and out.shape[0] > 0
+
+
+def test_sample_video_falls_back_to_any_video_named_sample_video(tmp_path):
+    preferred = tmp_path / "sample.mp4"
+    assert P.find_sample_video(preferred) == preferred           # nothing there: reported as missing
+    (tmp_path / "sample_video.txt").write_text("not a video")
+    (tmp_path / "sample_video.MOV").write_bytes(b"")
+    assert P.find_sample_video(preferred) == tmp_path / "sample_video.MOV"
+    preferred.write_bytes(b"")
+    assert P.find_sample_video(preferred) == preferred           # sample.mp4 itself wins when it exists

@@ -9,26 +9,34 @@ lane-departure warnings.
 
 | Part | Model | Role | Parameters | Test result |
 |---|---|---|---|---|
-| Lens estimation | MobileViTv2 | proposed | 2.48 M | grid error 5.13 pixels, PSNR 22.44 dB, SSIM 0.746 |
-| Lens estimation | Inception-V3 | baseline | 21.80 M | grid error 6.14 pixels, PSNR 21.94 dB, SSIM 0.736 |
-| Lens estimation | TinyCNN | baseline | 0.29 M | grid error 9.05 pixels, PSNR 20.71 dB, SSIM 0.717 |
-| Lens estimation | MobileViTv2 without attention | ablation | 1.84 M | grid error 5.40 pixels, PSNR 22.22 dB, SSIM 0.741 |
+| Lens estimation | Our Model | ours, used by the pipeline | 4.00 M | grid error 5.31 pixels, PSNR 23.64 dB, SSIM 0.729 |
+| Lens estimation | TinyCNN | baseline | 0.22 M | grid error 7.86 pixels, PSNR 22.19 dB, SSIM 0.706 |
+| Lens estimation | SingleNet | baseline | 59.80 M | grid error 9.14 pixels, PSNR 23.09 dB, SSIM 0.722 |
+| Lens estimation | Ablation: No Attention | ablation | 2.30 M | grid error 5.61 pixels, PSNR 23.46 dB, SSIM 0.725 |
+| Lens estimation | Ablation: Baseline Loss | ablation | 4.00 M | grid error 5.00 pixels, PSNR 23.80 dB, SSIM 0.731 |
+| Lens estimation | Ablation: No Attention + Baseline Loss | ablation | 2.30 M | grid error 5.32 pixels, PSNR 23.62 dB, SSIM 0.729 |
 | Lane detection | BezierLaneNet, ResNet-18 | pipeline | 4.25 M | F1 0.845 (TuSimple, CULane, CurveLanes) |
-| Road users | YOLO26n | pipeline | 2.38 M | mAP50 0.630, mAP50-95 0.391 |
+| Road users | YOLO26n run_2 | pipeline (dashboard default) | 2.38 M | mAP50 0.458, mAP50-95 0.262 (611 test images) |
+| Road users | YOLO26n run_1 | pipeline | 2.38 M | mAP50 0.630, mAP50-95 0.391 (2,998 test images) |
 
-Lens results are on the test split of the synthetic fisheye dataset (4,480 images). The ablation model is MobileViTv2
-with the self-attention of its 9 transformer blocks removed and every other setting unchanged; it is not offered in
-the dashboard.
+Lens results are the mean over the 4,480 test images of the synthetic fisheye dataset, for the seed-42 checkpoint
+of each model (Our Model and TinyCNN were trained with 3 seeds; the files here are seed 42). Our Model is
+MobileViTv2-0.75 with attention pooling, trained with our loss (L1 grid error + 0.2 x Smooth L1 on the parameters).
+"No Attention" removes the backbone self-attention and replaces the attention pooling by the mean of the tokens;
+"Baseline Loss" trains with grid pixels / 10 + 0.3 x Smooth L1 on the parameters instead of our loss; the third
+ablation does both. Everything else is the same as Our Model. All six lens models can be chosen in the
+dashboard (Lens model). The two YOLO26n runs have the same architecture and classes but different data splits, so
+their scores are not directly comparable; the dashboard can switch between them (Vehicle detector).
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/undistortion/` | lens models (`lens_estimator.py`, `tinycnn.py`), undistortion, grid loss, image metrics, `evaluate.py`; `train/` training code (`train_<model>`); `data/` synthetic fisheye dataset generation |
+| `src/undistortion/` | lens models (`lens_estimator.py`, `our_model.py`, `tinycnn.py`, `singlenet.py`), undistortion, re-aimed views for the detectors (`virtual_view.py`), grid loss, image metrics, `evaluate.py`; `train/` training code (`train_<model>`); `data/` synthetic fisheye dataset generation |
 | `src/lane_detection/` | BezierLaneNet (`model/bezierlanenet.py`), lane data preparation (`data/`), training notebook (`train/`) |
-| `src/object_detection/` | detection dataset building (`data/`), YOLO26n training (`train/`) |
-| `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`) |
-| `models/<model>/` | checkpoint `<model>.pt` (downloaded, not in git) and result files: `metrics_<model>.json`, `history_<model>.csv`, `train_<model>.log`, figures |
+| `src/object_detection/` | detection dataset building (`data/`, including the run_2 image list `dataset_YOLO26n_run2.csv`), YOLO26n training (`train/`) |
+| `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`), camera delay test (`measure_camera_delay.py`) |
+| `models/<model>/` | checkpoint `<model>.pt` (also on the GitHub release; `SingleNet.pt` only there) and result files: `metrics_<model>.json`, `history_<model>.csv`, `train_<model>.log`, figures |
 | `configs/` | training configuration of every model (`train_<model>.json` / `.yaml`), label statistics of the dataset (`label_stats.json`), YOLO26n data file |
 | `tests/` | unit, API and model tests (`pytest`), load test (`tests/load/`) |
 | `docker/`, `docker-compose.yml`, `docker-compose.gpu.yml` | dashboard image, Prometheus and Grafana configuration |
@@ -37,29 +45,37 @@ the dashboard.
 
 ## 1. Get the checkpoints
 
-The checkpoints are attached to the GitHub release `models-v1`:
-https://github.com/Jhonstau/FPT2026_KLTN_FisheyeUndistortion/releases/tag/models-v1
+The checkpoints are attached to the GitHub release `models-v2`:
+https://github.com/Jhonstau/FPT2026_KLTN_FisheyeUndistortion/releases/tag/models-v2
 
 ```bash
-python scripts/download_models.py        # -> models/MobileViTv2/MobileViTv2.pt, models/InceptionV3/InceptionV3.pt, ...
+python scripts/download_models.py        # -> models/OurModel/OurModel.pt, models/SingleNet/SingleNet.pt, ...
 ```
+
+All of them except `SingleNet.pt` are also in git. `SingleNet.pt` (240 MB) is over GitHub's 100 MB file limit,
+so it is only on the release; without it the dashboard simply leaves SingleNet out of the lens model menu.
 
 The script needs only the Python standard library and checks every file against its SHA-256 hash. The files can
 also be downloaded by hand from the release page and put in `models/<name>/<name>.pt`.
 
 | Model | File |
 |---|---|
-| MobileViTv2 (lens, proposed, used by the pipeline) | `models/MobileViTv2/MobileViTv2.pt` |
-| Inception-V3 (lens, baseline) | `models/InceptionV3/InceptionV3.pt` |
+| Our Model (lens, used by the pipeline) | `models/OurModel/OurModel.pt` |
 | TinyCNN (lens, baseline) | `models/TinyCNN/TinyCNN.pt` |
-| MobileViTv2 without attention (lens, ablation) | `models/MobileViTv2_NoAttention/MobileViTv2_NoAttention.pt` |
+| SingleNet (lens, baseline) | `models/SingleNet/SingleNet.pt` |
+| Ablation: No Attention (lens) | `models/OurModel_NoAttention/OurModel_NoAttention.pt` |
+| Ablation: Baseline Loss (lens) | `models/OurModel_BaselineLoss/OurModel_BaselineLoss.pt` |
+| Ablation: No Attention + Baseline Loss (lens) | `models/OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss.pt` |
 | BezierLaneNet ResNet-18 (lanes) | `models/BezierLaneNet/BezierLaneNet.pt` |
-| YOLO26n (road users) | `models/YOLO26n/YOLO26n.pt` |
+| YOLO26n run_2 (road users, dashboard default) | `models/YOLO26n_run2/YOLO26n_run2.pt` |
+| YOLO26n run_1 (road users) | `models/YOLO26n/YOLO26n.pt` |
 
 ## 2. Run with Docker (dashboard, Prometheus, Grafana)
 
 Needs Docker with Compose v2 and the checkpoints in `models/`. Copy a fisheye video to `media/sample.mp4` for the
-**Open sample video** button.
+**Open sample video** button. If `media/sample.mp4` is missing, any video named `sample_video` in `media/`
+(`sample_video.mov`, `sample_video.mkv`, ...) is used instead; it is looked up again on every request, so a file
+dropped in while the dashboard runs is picked up without a restart.
 
 ```bash
 docker compose up -d --build                                                    # CPU
@@ -87,10 +103,11 @@ missing checkpoint is reported on the page and by `/api/health` (HTTP 503). The 
 | GET | `/api/health` | 200 when the models are loaded, 503 while loading or after an error |
 | POST | `/api/open` | `{"kind": "sample" \| "file" \| "camera" \| "url", "spec": "..."}` |
 | POST | `/api/upload` | multipart `file`: a video or an image |
-| POST | `/api/control` | change settings, e.g. `{"lens_model": "InceptionV3", "precision": "fp16"}` |
+| POST | `/api/control` | change settings, e.g. `{"lens_model": "SingleNet", "detector": "yolo26n_run1", "detector_view": "square", "precision": "fp16"}` |
 | POST | `/api/feedback` | save the frame on screen with ground truth |
 | GET / POST / DELETE | `/api/history[/<id>]` | saved frames |
-| GET | `/metrics` | Prometheus metrics |
+| GET | `/metrics` | Prometheus metrics, including `dashboard_delay_ms` (delay per stage from camera to warning) |
+| GET / POST | `/api/arrivals`, `/api/camera_delay` | camera-to-laptop delay test (`src/pipeline/measure_camera_delay.py`) |
 | GET | `/stream/{fisheye,undistorted,source}` | MJPEG video streams |
 
 ## 3. Run without Docker
@@ -105,10 +122,16 @@ python -m venv .venv
 
 .venv/Scripts/python.exe src/pipeline/dashboard.py                              # dashboard at http://127.0.0.1:8501
 .venv/Scripts/python.exe src/pipeline/app.py media/sample.mp4 outputs/out.mp4   # pipeline on one video
+.venv/Scripts/python.exe src/pipeline/app.py                                    # the sample video (see above)
 ```
 
 (On Linux and macOS use `.venv/bin/`.) The lens model is chosen in the dashboard settings or with
-`Pipeline(fisheye_model="MobileViTv2" | "InceptionV3" | "TinyCNN")`.
+`Pipeline(fisheye_model="OurModel" | "TinyCNN" | "SingleNet" | "OurModel_NoAttention" | ...)`.
+
+In the dashboard the undistorted branch is framed in one of two ways (setting "Undistorted framing"): **Re-aimed**
+(default) points a virtual camera along the driving direction, found once per video from optical flow, and gives the
+lane detector an 800 x 288 view and the vehicle detector a 640 x 360 view of the whole frame; **Square** undistorts
+the centre square with the camera's own aim and cuts the top. The detectors themselves are never retrained.
 
 ## 4. Tests
 
@@ -121,10 +144,10 @@ python tests/load/run_load_test.py --users 10,50,100,200,400 --time 45s    # wit
 | File | Covers |
 |---|---|
 | `tests/test_risk_assessment.py` | warning rules |
-| `tests/test_lens_models.py` | lens curve least-squares layer, TinyCNN shape and size, the four lens checkpoints |
+| `tests/test_lens_models.py` | lens curve least-squares layer, TinyCNN and Our Model shapes and sizes, the six lens checkpoints |
 | `tests/test_extras.py` | feedback store, Prometheus format |
 | `tests/test_api.py` | every HTTP endpoint with a stub engine; every route documented in `openapi.json` |
-| `tests/test_inference.py` | lane and vehicle checkpoints, FP16 against FP32 |
+| `tests/test_inference.py` | lane and vehicle checkpoints, FP16 against FP32, sample video lookup |
 
 Last run: `docs/evidence/test-report.txt`. Load test: `docs/evidence/load_test.md`.
 
@@ -148,17 +171,20 @@ panoramas (CC0). To rebuild it:
 
 ### Training
 
-All models were trained on Kaggle (NVIDIA Tesla T4), seed 42. The configuration of every run is in
+All models were trained on Kaggle (NVIDIA Tesla T4; SingleNet on a Tesla P100), seed 42. The configuration of every run is in
 `configs/train_<model>`; the code reads the dataset from `/kaggle/input`.
 
 | Model | Code | Configuration |
 |---|---|---|
-| MobileViTv2 | `src/undistortion/train/train_MobileViTv2.py` | `configs/train_MobileViTv2.json` |
-| Inception-V3 | `src/undistortion/train/train_InceptionV3.ipynb` | `configs/train_InceptionV3.json` |
+| Our Model | `src/undistortion/train/train_OurModel.py` | `configs/train_OurModel.json` |
 | TinyCNN | `src/undistortion/train/train_TinyCNN.ipynb` | `configs/train_TinyCNN.json` |
-| MobileViTv2 without attention | `src/undistortion/train/train_MobileViTv2_NoAttention.py` | `configs/train_MobileViTv2_NoAttention.json` |
+| SingleNet | `src/undistortion/train/train_SingleNet.ipynb` | `configs/train_SingleNet.json` |
+| Ablation: No Attention | `src/undistortion/train/train_OurModel_NoAttention.py` | `configs/train_OurModel_NoAttention.json` |
+| Ablation: Baseline Loss | `src/undistortion/train/train_OurModel_BaselineLoss.py` | `configs/train_OurModel_BaselineLoss.json` |
+| Ablation: No Attention + Baseline Loss | `src/undistortion/train/train_OurModel_NoAttention_BaselineLoss.py` | `configs/train_OurModel_NoAttention_BaselineLoss.json` |
 | BezierLaneNet | `src/lane_detection/data/prep_*.ipynb`, then `src/lane_detection/train/train_BezierLaneNet.ipynb` | `configs/train_BezierLaneNet.json` |
-| YOLO26n | `src/object_detection/data/objdet_raw.ipynb`, `objdet_dataset_build.ipynb`, then `src/object_detection/train/train_YOLO26n.ipynb` | `configs/train_YOLO26n.yaml`, `configs/data_YOLO26n.yaml` |
+| YOLO26n run_1 | `src/object_detection/data/objdet_raw.ipynb`, `objdet_dataset_build.ipynb`, then `src/object_detection/train/train_YOLO26n.ipynb` | `configs/train_YOLO26n.yaml`, `configs/data_YOLO26n.yaml` |
+| YOLO26n run_2 | `src/object_detection/train/train_YOLO26n_run2.ipynb` (builds the YOLO folders from `src/object_detection/data/dataset_YOLO26n_run2.csv`; best checkpoint = highest Dev recall) | `configs/train_YOLO26n_run2.yaml` |
 
 ### Evaluation of the lens models
 
@@ -166,8 +192,8 @@ All models were trained on Kaggle (NVIDIA Tesla T4), seed 42. The configuration 
 python src/undistortion/evaluate.py --data <dataset>/test
 ```
 
-Predicts every test image with the four lens checkpoints and writes `outputs/evaluation/summary.csv` (parameters, mean and
-median grid error, median PSNR and SSIM, parameter MAE) and one CSV per model.
+Predicts every test image with the six lens checkpoints and writes `outputs/evaluation/summary.csv` (parameters, mean
+grid error, mean PSNR and SSIM, parameter MAE) and one CSV per model.
 
 The training logs and per-epoch histories behind the report's figures are in `models/<model>/`.
 
@@ -175,4 +201,4 @@ The training logs and per-epoch histories behind the report's figures are in `mo
 
 The code is under the MIT licence in `LICENSE`. The datasets keep their own licences and are used for research only.
 The team's street video is not published (it may show faces and licence plates); use your own fisheye video as
-`media/sample.mp4`. The warning system is a research prototype, not a driving aid.
+`media/sample.mp4` or `media/sample_video.<extension>`. The warning system is a research prototype, not a driving aid.

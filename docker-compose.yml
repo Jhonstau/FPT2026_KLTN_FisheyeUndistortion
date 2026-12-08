@@ -8,7 +8,7 @@
 #   Grafana     http://localhost:3000        (dashboard "Fisheye ADAS"; viewer without login, admin / admin to edit)
 #
 # Before the first start, download the model checkpoints (python scripts/download_models.py, see README) and,
-# optionally, a sample video at media/sample.mp4. Without checkpoints the dashboard still starts and reports the
+# optionally, a sample video at media/sample.mp4 (or any video named media/sample_video.<extension>). Without checkpoints the dashboard still starts and reports the
 # missing file on the page and on /api/health (HTTP 503).
 
 name: fisheye-adas

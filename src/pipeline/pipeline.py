@@ -23,6 +23,10 @@ from boxmot import OcSort
 
 from undistortion.undistort import params_to_KD, build_undistort_maps, undistort_frame
 from undistortion.lens_estimator import MODELS as FISHEYE_MODELS, DEFAULT_MODEL as DEFAULT_FISHEYE_MODEL, LensEstimator
+from undistortion.virtual_view import VirtualViews, estimate_heading
+
+DETECTOR_VIEWS = ("square", "virtual")
+VIRTUAL_HORIZON_MARGIN = 0.20   # detector_view="virtual": object filter keeps boxes whose bottom is this far above the horizon
 
 # src/pipeline/utils (lane decoding helpers copied from the lane detection code)
 from utils.bezier_dataset import IMAGENET_MEAN, IMAGENET_STD
@@ -35,8 +39,31 @@ MODELS_DIR = PROJECT_ROOT / "models"
 LANE_MODEL_DIR = SRC / "lane_detection" / "model"
 DEFAULT_LANE_CKPT = MODELS_DIR / "BezierLaneNet" / "BezierLaneNet.pt"
 DEFAULT_LANE_THRESH = 0.8   # existence threshold picked on the dev set for this run (threshold_sweep_dev.csv)
-DEFAULT_OBJECT_CKPT = MODELS_DIR / "YOLO26n" / "YOLO26n.pt"
-# Lens model: "MobileViTv2" (proposed), "InceptionV3" or "TinyCNN" (baselines), see src/undistortion/lens_estimator.py
+DEFAULT_OBJECT_CKPT = MODELS_DIR / "YOLO26n" / "YOLO26n.pt"            # YOLO26n run_1 (the dashboard uses run_2)
+# Lens model: "OurModel" (default), "TinyCNN" or "SingleNet" (baselines), or an ablation of our model,
+# see src/undistortion/lens_estimator.py
+
+MEDIA_DIR = PROJECT_ROOT / "media"
+DEFAULT_SAMPLE_VIDEO = MEDIA_DIR / "sample.mp4"
+VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".m4v", ".webm", ".wmv", ".flv", ".mpg", ".mpeg", ".ts"}
+
+
+def find_sample_video(preferred: Path | str | None = None) -> Path:
+    """The sample video used by the dashboard and app.py.
+
+    `preferred` (DASHBOARD_SAMPLE_VIDEO, default media/sample.mp4) when that file exists; otherwise the first video
+    named sample_video, with any extension (sample_video.mov, sample_video.MKV ...), in the folder of `preferred`
+    or in media/. When there is none, `preferred` is returned anyway so the caller can report it as missing."""
+    preferred = Path(preferred) if preferred else DEFAULT_SAMPLE_VIDEO
+    if preferred.is_file():
+        return preferred
+    for folder in dict.fromkeys([preferred.parent, MEDIA_DIR]):
+        if folder.is_dir():
+            found = sorted(p for p in folder.iterdir() if p.is_file() and p.stem.lower() == "sample_video"
+                           and p.suffix.lower() in VIDEO_EXTENSIONS)
+            if found:
+                return found[0]
+    return preferred
 
 
 def _load_lane_model(checkpoint: Path, device: torch.device):
@@ -253,6 +280,18 @@ class PipelinePredictor:
             return []
         lane_predictions = self._run_lanes(frames, bgr=bgr)
         object_predictions = self._run_objects(frames, bgr=bgr)
+        return [
+            {"lane": lane, "object": objects}
+            for lane, objects in zip(lane_predictions, object_predictions)
+        ]
+
+    def predict_views(self, lane_frames: list, object_frames: list, bgr: bool = True) -> list:
+        """Like predict_batch, but each model gets its own picture of the same moment (detector_view="virtual"):
+        lanes come back in pixels of `lane_frames`, objects in pixels of `object_frames`."""
+        if not lane_frames:
+            return []
+        lane_predictions = self._run_lanes(lane_frames, bgr=bgr)
+        object_predictions = self._run_objects(object_frames, bgr=bgr)
         return [
             {"lane": lane, "object": objects}
             for lane, objects in zip(lane_predictions, object_predictions)
@@ -678,6 +717,19 @@ class Pipeline:
 
     `run()` tự mở/đóng video input-output và cửa sổ preview; nhấn phím 'q' trong cửa sổ preview
     để dừng sớm.
+
+    `detector_view` (only with enable_undistort=True) chooses the picture the frozen detectors get:
+      - "square" (default, the old behaviour): centre square -> undistortion that keeps the camera's own aim ->
+        crop_top_ratio / crop_bottom_ratio cut. Both detectors and the output video use that picture.
+      - "virtual": the camera is re-aimed along the driving direction (found once per video from optical flow,
+        src/undistortion/virtual_view.py) and each detector gets a view at the shape it was trained on:
+        lanes `lane_view_size` (800 x 288, CULane-like, horizon at 40%), objects `object_view_size` (16:9,
+        BDD100K-like, horizon at 45%), both rendered from the full original frame. The crop ratios are not used
+        (the views are framed already); the output video, warnings and ego-lane fill use the object view, and lane
+        points are moved onto it. The object filter's min_bottom_ratio is lowered to the horizon minus
+        VIRTUAL_HORIZON_MARGIN if it is higher, because a car on the road always has its bottom below the horizon;
+        its top_edge_ratio and max_height_ratio rules are switched off, because a near truck touches the top edge
+        and fills the height of this view.
     """
 
     def __init__(self, predictor: PipelinePredictor = None,
@@ -695,7 +747,12 @@ class Pipeline:
                  draw_scale: float = 0.6, line_thickness: int = 2, lane_line_width: int = 4,
                  show_window: bool = True, window_name: str = "Pipeline",
                  preview_size: tuple = (640, 360), enable_warnings: bool = True,
-                 turn_signal=None):
+                 turn_signal=None, detector_view: str = "square",
+                 lane_view_size: tuple = (800, 288), lane_view_hfov: float = 80.0, lane_view_horizon: float = 0.40,
+                 object_view_size: tuple = (1280, 720), object_view_hfov: float = 100.0,
+                 object_view_horizon: float = 0.45, heading_pairs: int = 60):
+        if detector_view not in DETECTOR_VIEWS:
+            raise ValueError(f"detector_view phải là 1 trong {DETECTOR_VIEWS}, nhận {detector_view!r}")
         if undistorter is not None and not isinstance(undistorter, FisheyeUndistorter):
             raise TypeError(
                 "undistorter phải là 1 instance FisheyeUndistorter (hoặc None), không phải "
@@ -741,6 +798,12 @@ class Pipeline:
         self.preview_size = preview_size       # kích thước cửa sổ preview, không liên quan tới video ghi ra
         self.enable_warnings = enable_warnings
         self.turn_signal = turn_signal
+        self.detector_view = detector_view
+        self.view_settings = dict(lane_size=tuple(lane_view_size), lane_hfov=lane_view_hfov,
+                                  lane_horizon=lane_view_horizon, object_size=tuple(object_view_size),
+                                  object_hfov=object_view_hfov, object_horizon=object_view_horizon)
+        self.heading_pairs = heading_pairs
+        self.virtual_views = None              # VirtualViews built in run() when detector_view == "virtual"
         self._risk_assessor = None
         self._risk_frame_idx = 0
 
@@ -829,6 +892,7 @@ class Pipeline:
         mảng, gây lệch shape/vẽ sai vị trí thay vì báo lỗi rõ ràng)."""
         sprite, w, h = self._get_label_sprite(text, color, scale)
         img_h, img_w = img.shape[:2]
+        y = max(y, h)          # no room above the box (it touches the top edge): put the label just inside it
 
         x0, y0 = max(0, x), max(0, y - h)
         x1, y1 = min(img_w, x + w), min(img_h, y)
@@ -938,13 +1002,34 @@ class Pipeline:
 
     # ---------- inference + hậu xử lý ----------
 
-    def _process_batch(self, frames: list, viz: _VizWorker) -> None:
+    def _lanes_to_object_view(self, lanes: list) -> list:
+        """detector_view="virtual": lane-view pixels -> object-view pixels (the picture that is drawn).
+        control_points stay normalised to [0, 1], now of the object view, as _draw_frame expects."""
+        vv = self.virtual_views
+        lw, lh = vv.lane_size
+        ow, oh = vv.object_size
+        out = []
+        for lane in lanes:
+            pts = vv.lane_points_to_object(lane["points"])
+            ctrl = vv.lane_points_to_object(np.asarray(lane["control_points"], np.float64) * [lw, lh]) / [ow, oh]
+            out.append({**lane, "points": pts.tolist(), "control_points": ctrl.tolist()})
+        return out
+
+    def _process_batch(self, frames: list, viz: _VizWorker, lane_frames: list = None) -> None:
         """1 lần forward model cho cả batch; theo dõi vị trí OC-SORT (có trạng thái xuyên frame)
         + đẩy đi vẽ vẫn TUẦN TỰ từng frame để giữ đúng thứ tự thời gian. Lane (đường cong vẽ ra)
         không qua bước lọc nào -- dùng thẳng output thô của `FullModelPredictor`; `ego_lane_filler`
         chỉ dùng lane thô đó để tính RIÊNG vùng tô màu làn đang chạy (có trạng thái/độ trễ xuyên
-        frame của chính nó), không ảnh hưởng gì tới việc vẽ đường cong lane."""
-        predictions = self.predictor.predict_batch(frames)
+        frame của chính nó), không ảnh hưởng gì tới việc vẽ đường cong lane.
+
+        `lane_frames` (detector_view="virtual"): the lane view of each frame; `frames` are then the object views,
+        which are also what gets tracked, warned on and drawn."""
+        if lane_frames is not None:
+            predictions = self.predictor.predict_views(lane_frames, frames)
+            for pred in predictions:
+                pred["lane"] = self._lanes_to_object_view(pred["lane"])
+        else:
+            predictions = self.predictor.predict_batch(frames)
         for frame, pred in zip(frames, predictions):
             h, w = frame.shape[:2]
             objects = self.show_object_filter.update(pred["object"], (h, w))
@@ -983,6 +1068,7 @@ class Pipeline:
         w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
+        virtual = self.enable_undistort and self.detector_view == "virtual"
         if self.enable_undistort:
             if self.undistorter is None:
                 self.undistorter = self._default_undistorter(cap, w, h)
@@ -994,8 +1080,30 @@ class Pipeline:
             frame_w, frame_h = w, h
             crop_x0, crop_y0 = 0, 0
 
-        # kích thước thật sau (undistort +) crop top/bottom
-        out_h = frame_h - int(frame_h * self.crop_top_ratio) - int(frame_h * self.crop_bottom_ratio)
+        if virtual:
+            # the lens was fitted on the centre square: move its centre into full-frame pixels, so the views can
+            # use the whole frame (also the sides of 16:9 videos)
+            params = [float(v) for v in self.undistorter.params]
+            params[6] += crop_x0
+            params[7] += crop_y0
+            heading, used = estimate_heading(cap, params, pairs=self.heading_pairs)
+            self.virtual_views = VirtualViews(params, heading, **self.view_settings)
+            print(self.virtual_views.describe()
+                  + ("" if used else " -- no forward motion found, using the lens axis"), flush=True)
+            frame_w, frame_h = self.virtual_views.object_size
+            out_h = frame_h
+            # cars on the road have their bottom below the horizon; the margin covers a horizon that lands about
+            # 10 degrees off when the lens estimate is off (seen on the highway test clip)
+            bottom_limit = max(0.0, self.view_settings["object_horizon"] - VIRTUAL_HORIZON_MARGIN)
+            if self.show_object_filter.min_bottom_ratio > bottom_limit:
+                self.show_object_filter.min_bottom_ratio = bottom_limit
+            # a near truck or bus reaches the top edge and fills the height of this view (street video: 0.9
+            # confidence, box 96% of the height): the top-edge and height rules would drop it
+            self.show_object_filter.top_edge_ratio = 0.0
+            self.show_object_filter.max_height_ratio = 1.0
+        else:
+            # kích thước thật sau (undistort +) crop top/bottom
+            out_h = frame_h - int(frame_h * self.crop_top_ratio) - int(frame_h * self.crop_bottom_ratio)
         if self.enable_warnings:
             from warning.risk_assessment import RiskAssessor, RiskConfig
 
@@ -1012,22 +1120,25 @@ class Pipeline:
                          preview_size=self.preview_size)
         viz.start()
 
-        buffer = []
+        buffer, lane_buffer = [], []
         try:
             while cap.isOpened() and not viz.stop_requested.is_set():
                 ret, frame = cap.read()
                 if not ret:
                     break
-                if self.enable_undistort:
-                    frame = frame[crop_y0:crop_y0 + frame_h, crop_x0:crop_x0 + frame_w]
-                    frame = self.undistorter(frame)
-                frame = self._crop(frame)
-                buffer.append(frame)
+                if virtual:
+                    lane_buffer.append(self.virtual_views.lane_view(frame))
+                    buffer.append(self.virtual_views.object_view(frame))
+                else:
+                    if self.enable_undistort:
+                        frame = frame[crop_y0:crop_y0 + frame_h, crop_x0:crop_x0 + frame_w]
+                        frame = self.undistorter(frame)
+                    buffer.append(self._crop(frame))
                 if len(buffer) == self.batch_size:
-                    self._process_batch(buffer, viz)
-                    buffer = []
+                    self._process_batch(buffer, viz, lane_buffer if virtual else None)
+                    buffer, lane_buffer = [], []
             if buffer:
-                self._process_batch(buffer, viz)
+                self._process_batch(buffer, viz, lane_buffer if virtual else None)
         finally:
             cap.release()
             viz.close()

@@ -3,13 +3,15 @@ from pathlib import Path
 
 from pipeline import (
     PROJECT_ROOT,
+    find_sample_video,
     PipelinePredictor,
     Pipeline,
     ShowObjectFilter,
 )
 
 # usage: python src/pipeline/app.py [input video] [output video]
-VIDEO = Path(sys.argv[1]) if len(sys.argv) > 1 else PROJECT_ROOT / "media" / "sample.mp4"
+# default input: media/sample.mp4, or any video named sample_video (media/sample_video.mov, ...) when it is missing
+VIDEO = Path(sys.argv[1]) if len(sys.argv) > 1 else find_sample_video()
 OUTPUT = Path(sys.argv[2]) if len(sys.argv) > 2 else PROJECT_ROOT / "outputs" / "output.mp4"
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 
@@ -56,5 +58,9 @@ pipeline = Pipeline(
     crop_bottom_ratio=0.0, # cắt viền đen 2 góc dưới do undistort FOV 150° không phủ hết khung vuông
     enable_warnings=True,
     turn_signal=None,       # Use "LEFT"/"RIGHT" or a per-frame (frame_idx, frame) callback.
+    # "square" = old behaviour (camera keeps its own aim, then the crop ratios above).
+    # "virtual" = re-aim the camera along the driving direction and give each detector the framing it was trained
+    # on (lanes 800x288, objects 1280x720); the crop ratios above are then not used.
+    detector_view="square",
 )
 pipeline.run(str(VIDEO), str(OUTPUT))
