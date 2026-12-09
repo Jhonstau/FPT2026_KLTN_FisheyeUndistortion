@@ -1,9 +1,0 @@
-path: /kaggle/input/datasets/stayley/dataset-for-object-detection-new/yolo
-train: images/train
-val: images/val
-test: images/test
-names:
-  0: pedestrian
-  1: bicycle
-  2: motorcycle
-  3: vehicle

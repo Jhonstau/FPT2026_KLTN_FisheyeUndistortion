@@ -24,7 +24,7 @@ optimal_thresholds = {
 
 # ---- Hai model suy luận độc lập: làn đường và phương tiện ----
 predictor = PipelinePredictor(
-    lane_thresh=0.8,         # ngưỡng sigmoid giữ 1 lane (BezierLaneNet ResNet-18 v2, chọn trên tập dev)
+    lane_thresh=0.8,         # ngưỡng sigmoid giữ 1 lane (chọn trên tập dev)
     lane_lmw=9,             # cửa sổ NMS 1D (cực đại địa phương) theo cột cho lane
     max_lane=0,             # số lane tối đa giữ lại, 0 = không giới hạn
     lane_num_points=100,     # số điểm sample trên mỗi đường cong Bézier
@@ -58,7 +58,7 @@ pipeline = Pipeline(
     crop_bottom_ratio=0.0, # cắt viền đen 2 góc dưới do undistort FOV 150° không phủ hết khung vuông
     enable_warnings=True,
     turn_signal=None,       # Use "LEFT"/"RIGHT" or a per-frame (frame_idx, frame) callback.
-    # "square" = old behaviour (camera keeps its own aim, then the crop ratios above).
+    # "square" = the camera keeps its own aim, then the crop ratios above.
     # "virtual" = re-aim the camera along the driving direction and give each detector the framing it was trained
     # on (lanes 800x288, objects 1280x720); the crop ratios above are then not used.
     detector_view="square",

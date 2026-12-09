@@ -79,7 +79,7 @@ def static_file(name):
     return send_from_directory(STATIC, name)
 
 
-# ------------------------------------------------------------------ API documentation (checklist 6.1)
+# ------------------------------------------------------------------ API documentation
 @app.get("/api/docs")
 def api_docs():
     return send_from_directory(STATIC, "docs.html")
@@ -153,7 +153,7 @@ def health():
     return jsonify(ok=ok, state=st["state"], message=st["message"]), (200 if ok else 503)
 
 
-# ------------------------------------------------------------------ saved predictions + feedback (checklist 1.3)
+# ------------------------------------------------------------------ saved predictions + feedback
 @app.post("/api/feedback")
 def add_feedback():
     body = request.get_json(force=True) or {}
@@ -201,7 +201,7 @@ def download_history():
                     headers={"Content-Disposition": "attachment; filename=dashboard_history.json"})
 
 
-# ------------------------------------------------------------------ monitoring (checklist 2.3)
+# ------------------------------------------------------------------ monitoring
 @app.get("/metrics")
 def prometheus_metrics():
     fb = feedback.summary()

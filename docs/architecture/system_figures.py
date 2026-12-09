@@ -1,8 +1,8 @@
-"""System figures (architecture and sequence diagram): deployment architecture and the sequence of one session.
+"""This draws the system figures: the deployment architecture and the sequence of one dashboard session.
 
-    python docs/architecture/system_figures.py   # writes docs/architecture/figures/*.png
-
-Block names follow docker-compose.yml, src/pipeline/dashboard.py and src/pipeline/dashboard_engine.py.
+To use it, run:
+    python docs/architecture/system_figures.py
+You will expect no input, and the output of the PNG figures in docs/architecture/figures/.
 """
 from pathlib import Path
 

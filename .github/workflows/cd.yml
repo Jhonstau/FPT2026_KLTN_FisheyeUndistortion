@@ -1,4 +1,4 @@
-# Continuous delivery (thesis checklist 2.1, CD part). Runs after the CI workflow succeeds on main:
+# Continuous delivery. Runs after the CI workflow succeeds on main:
 #   1. build the dashboard image (docker/Dockerfile, CPU build of PyTorch)
 #   2. push it to the GitHub Container Registry: ghcr.io/<owner>/<repo>/dashboard:latest and :<commit sha>
 #   3. smoke-test the pushed image (web page, API description and /metrics answer; checkpoints are not in git,

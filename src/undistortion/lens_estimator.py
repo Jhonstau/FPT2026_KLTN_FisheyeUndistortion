@@ -14,8 +14,8 @@ and the three ablation runs of Our Model (seed 42, everything else unchanged):
 
   "OurModel_NoAttention"               backbone self-attention removed and attention pooling replaced by the
                                        mean of the tokens; 2.30M parameters
-  "OurModel_BaselineLoss"              trained with the baseline loss (grid pixels / 10 + 0.3 x Smooth L1 on the
-                                       z-scored parameters) instead of our loss; 4.00M parameters
+  "OurModel_BaselineLoss"              trained with the baseline models' loss (Smooth L1 on the 5 z-scored
+                                       parameters, no grid term) instead of our loss; 4.00M parameters
   "OurModel_NoAttention_BaselineLoss"  both changes; 2.30M parameters
 
 Every model predicts in the 640 x 640 frame of the dataset: fx = fy = f and the centre is fixed at (320, 320).

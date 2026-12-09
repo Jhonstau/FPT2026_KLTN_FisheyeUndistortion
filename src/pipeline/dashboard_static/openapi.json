@@ -1048,8 +1048,7 @@
      "detector": {
       "type": "string",
       "enum": [
-       "yolo26n_run2",
-       "yolo26n_run1"
+       "yolo26n"
       ]
      },
      "calib_samples": {

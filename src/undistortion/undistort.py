@@ -1,13 +1,7 @@
 """
-Kannala-Brandt straightening (Stage-1 downstream) + real-time FPS benchmark.
-
-The 8 predicted params map directly onto OpenCV's fisheye (Kannala-Brandt) model:
-    K = [[fx, 0, cx], [0, fy, cy], [0, 0, 1]]      D = [k1, k2, k3, k4]
-which is the same convention used to GENERATE the data in scripts/distort.py
-(r(theta) = theta + k1*t^3 + k2*t^5 + k3*t^7 + k4*t^9).
-
-Undistortion uses cv2.fisheye: precompute remap tables once (camera is fixed per video),
-then only cv2.remap runs per frame -> cheap enough for real-time.
+This is the undistortion step: it turns predicted lens parameters [k1..k4, fx, fy, cx, cy] into OpenCV fisheye
+(Kannala-Brandt) remap tables, built once per video, then remaps every frame. benchmark_pipeline() times the
+model and the remap.
 """
 
 import numpy as np

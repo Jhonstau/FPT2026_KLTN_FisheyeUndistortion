@@ -1,43 +1,28 @@
 # Learning Fisheye Lens Parameters for Image Undistortion in a Driver Warning Pipeline
 
-FPT University capstone project, group GFA26AI05. A fisheye dashcam frame is undistorted with lens parameters that a
-small network predicts from the image itself. Two detectors trained only on flat images then run on
-the undistorted frame, one for lanes and one for road users, and a rule-based module raises forward-collision and
-lane-departure warnings.
-
 ## Models
 
-| Part | Model | Role | Parameters | Test result |
-|---|---|---|---|---|
-| Lens estimation | Our Model | ours, used by the pipeline | 4.00 M | grid error 5.31 pixels, PSNR 23.64 dB, SSIM 0.729 |
-| Lens estimation | TinyCNN | baseline | 0.22 M | grid error 7.86 pixels, PSNR 22.19 dB, SSIM 0.706 |
-| Lens estimation | SingleNet | baseline | 59.80 M | grid error 9.14 pixels, PSNR 23.09 dB, SSIM 0.722 |
-| Lens estimation | Ablation: No Attention | ablation | 2.30 M | grid error 5.61 pixels, PSNR 23.46 dB, SSIM 0.725 |
-| Lens estimation | Ablation: Baseline Loss | ablation | 4.00 M | grid error 5.00 pixels, PSNR 23.80 dB, SSIM 0.731 |
-| Lens estimation | Ablation: No Attention + Baseline Loss | ablation | 2.30 M | grid error 5.32 pixels, PSNR 23.62 dB, SSIM 0.729 |
-| Lane detection | BezierLaneNet, ResNet-18 | pipeline | 4.25 M | F1 0.845 (TuSimple, CULane, CurveLanes) |
-| Road users | YOLO26n run_2 | pipeline (dashboard default) | 2.38 M | mAP50 0.458, mAP50-95 0.262 (611 test images) |
-| Road users | YOLO26n run_1 | pipeline | 2.38 M | mAP50 0.630, mAP50-95 0.391 (2,998 test images) |
-
-Lens results are the mean over the 4,480 test images of the synthetic fisheye dataset, for the seed-42 checkpoint
-of each model (Our Model and TinyCNN were trained with 3 seeds; the files here are seed 42). Our Model is
-MobileViTv2-0.75 with attention pooling, trained with our loss (L1 grid error + 0.2 x Smooth L1 on the parameters).
-"No Attention" removes the backbone self-attention and replaces the attention pooling by the mean of the tokens;
-"Baseline Loss" trains with grid pixels / 10 + 0.3 x Smooth L1 on the parameters instead of our loss; the third
-ablation does both. Everything else is the same as Our Model. All six lens models can be chosen in the
-dashboard (Lens model). The two YOLO26n runs have the same architecture and classes but different data splits, so
-their scores are not directly comparable; the dashboard can switch between them (Vehicle detector).
+| Part | Model | Role | Parameters |
+|---|---|---|---|
+| Lens estimation | Our Model | proposed model | 3.99 M |
+| Lens estimation | TinyCNN | baseline | 0.21 M |
+| Lens estimation | SingleNet | baseline | 59.79 M |
+| Lens estimation | Ablation: No Attention | ablation | 2.30 M |
+| Lens estimation | Ablation: Baseline Loss | ablation | 3.99 M |
+| Lens estimation | Ablation: No Attention + Baseline Loss | ablation | 2.30 M |
+| Lane detection | BezierLaneNet, ResNet-18 | pipeline | 4.10 M |
+| Road users | YOLO26n | pipeline | 2.37 M |
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/undistortion/` | lens models (`lens_estimator.py`, `our_model.py`, `tinycnn.py`, `singlenet.py`), undistortion, re-aimed views for the detectors (`virtual_view.py`), grid loss, image metrics, `evaluate.py`; `train/` training code (`train_<model>`); `data/` synthetic fisheye dataset generation |
+| `src/undistortion/` | lens models (`lens_estimator.py`, `our_model.py`, `tinycnn.py`, `singlenet.py`), undistortion, re-aimed views for the detectors (`virtual_view.py`), grid distance, image metrics, `evaluate.py`, real-camera check (`real_camera_calibration.py`); `train/` training code (`train_<model>`); `data/` synthetic fisheye dataset generation |
 | `src/lane_detection/` | BezierLaneNet (`model/bezierlanenet.py`), lane data preparation (`data/`), training notebook (`train/`) |
-| `src/object_detection/` | detection dataset building (`data/`, including the run_2 image list `dataset_YOLO26n_run2.csv`), YOLO26n training (`train/`) |
-| `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`), camera delay test (`measure_camera_delay.py`) |
+| `src/object_detection/` | detection dataset building (`data/`, including the image list `dataset_YOLO26n_run2.csv`), YOLO26n training (`train/`) |
+| `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`), camera delay test (`measure_camera_delay.py`), speed benchmark (`benchmark_speed.py`), one video per lens model (`run_lens_models.py`) |
 | `models/<model>/` | checkpoint `<model>.pt` (also on the GitHub release; `SingleNet.pt` only there) and result files: `metrics_<model>.json`, `history_<model>.csv`, `train_<model>.log`, figures |
-| `configs/` | training configuration of every model (`train_<model>.json` / `.yaml`), label statistics of the dataset (`label_stats.json`), YOLO26n data file |
+| `configs/` | training configuration of every model (`train_<model>.json` / `.yaml`), label statistics of the dataset (`label_stats.json`) |
 | `tests/` | unit, API and model tests (`pytest`), load test (`tests/load/`) |
 | `docker/`, `docker-compose.yml`, `docker-compose.gpu.yml` | dashboard image, Prometheus and Grafana configuration |
 | `docs/` | architecture figures, evidence (test and load-test reports, screenshots) |
@@ -67,8 +52,7 @@ also be downloaded by hand from the release page and put in `models/<name>/<name
 | Ablation: Baseline Loss (lens) | `models/OurModel_BaselineLoss/OurModel_BaselineLoss.pt` |
 | Ablation: No Attention + Baseline Loss (lens) | `models/OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss.pt` |
 | BezierLaneNet ResNet-18 (lanes) | `models/BezierLaneNet/BezierLaneNet.pt` |
-| YOLO26n run_2 (road users, dashboard default) | `models/YOLO26n_run2/YOLO26n_run2.pt` |
-| YOLO26n run_1 (road users) | `models/YOLO26n/YOLO26n.pt` |
+| YOLO26n (road users) | `models/YOLO26n_run2/YOLO26n_run2.pt` |
 
 ## 2. Run with Docker (dashboard, Prometheus, Grafana)
 
@@ -103,7 +87,7 @@ missing checkpoint is reported on the page and by `/api/health` (HTTP 503). The 
 | GET | `/api/health` | 200 when the models are loaded, 503 while loading or after an error |
 | POST | `/api/open` | `{"kind": "sample" \| "file" \| "camera" \| "url", "spec": "..."}` |
 | POST | `/api/upload` | multipart `file`: a video or an image |
-| POST | `/api/control` | change settings, e.g. `{"lens_model": "SingleNet", "detector": "yolo26n_run1", "detector_view": "square", "precision": "fp16"}` |
+| POST | `/api/control` | change settings, e.g. `{"lens_model": "SingleNet", "detector_view": "square", "precision": "fp16"}` |
 | POST | `/api/feedback` | save the frame on screen with ground truth |
 | GET / POST / DELETE | `/api/history[/<id>]` | saved frames |
 | GET | `/metrics` | Prometheus metrics, including `dashboard_delay_ms` (delay per stage from camera to warning) |
@@ -127,11 +111,6 @@ python -m venv .venv
 
 (On Linux and macOS use `.venv/bin/`.) The lens model is chosen in the dashboard settings or with
 `Pipeline(fisheye_model="OurModel" | "TinyCNN" | "SingleNet" | "OurModel_NoAttention" | ...)`.
-
-In the dashboard the undistorted branch is framed in one of two ways (setting "Undistorted framing"): **Re-aimed**
-(default) points a virtual camera along the driving direction, found once per video from optical flow, and gives the
-lane detector an 800 x 288 view and the vehicle detector a 640 x 360 view of the whole frame; **Square** undistorts
-the centre square with the camera's own aim and cuts the top. The detectors themselves are never retrained.
 
 ## 4. Tests
 
@@ -183,8 +162,7 @@ All models were trained on Kaggle (NVIDIA Tesla T4; SingleNet on a Tesla P100), 
 | Ablation: Baseline Loss | `src/undistortion/train/train_OurModel_BaselineLoss.py` | `configs/train_OurModel_BaselineLoss.json` |
 | Ablation: No Attention + Baseline Loss | `src/undistortion/train/train_OurModel_NoAttention_BaselineLoss.py` | `configs/train_OurModel_NoAttention_BaselineLoss.json` |
 | BezierLaneNet | `src/lane_detection/data/prep_*.ipynb`, then `src/lane_detection/train/train_BezierLaneNet.ipynb` | `configs/train_BezierLaneNet.json` |
-| YOLO26n run_1 | `src/object_detection/data/objdet_raw.ipynb`, `objdet_dataset_build.ipynb`, then `src/object_detection/train/train_YOLO26n.ipynb` | `configs/train_YOLO26n.yaml`, `configs/data_YOLO26n.yaml` |
-| YOLO26n run_2 | `src/object_detection/train/train_YOLO26n_run2.ipynb` (builds the YOLO folders from `src/object_detection/data/dataset_YOLO26n_run2.csv`; best checkpoint = highest Dev recall) | `configs/train_YOLO26n_run2.yaml` |
+| YOLO26n | `src/object_detection/train/train_YOLO26n_run2.ipynb` (builds the YOLO folders from `src/object_detection/data/dataset_YOLO26n_run2.csv`; best checkpoint = highest Dev recall) | `configs/train_YOLO26n_run2.yaml` |
 
 ### Evaluation of the lens models
 
@@ -196,6 +174,20 @@ Predicts every test image with the six lens checkpoints and writes `outputs/eval
 grid error, mean PSNR and SSIM, parameter MAE) and one CSV per model.
 
 The training logs and per-epoch histories behind the report's figures are in `models/<model>/`.
+
+## 6. Tools
+
+| Tool | What it does | Command | Output |
+|---|---|---|---|
+| Camera delay test | times the delay from the live camera to the laptop with screen flashes; open the camera in the dashboard and point it at the screen first | `python src/pipeline/measure_camera_delay.py` | median delay in ms, stored in the dashboard per camera (first part of the delay bar, also in Grafana) |
+| Lens evaluation | grid distance, parameter MAE, PSNR and SSIM of the lens models on the test split (see section 5) | `python src/undistortion/evaluate.py --data <dataset>/test [--models OurModel] [--limit 500]` | `outputs/evaluation/summary.csv`, `outputs/evaluation/<name>_test.csv` |
+| Real-camera lens check | calibrates a real fisheye camera with a checkerboard, then scores each lens model against it; three steps: `capture` (live preview, saves board views; `--screen` shows the board on this screen), `calibrate`, `compare` | `python src/undistortion/real_camera_calibration.py capture --url <stream URL>`, then `calibrate --session <folder>`, then `compare --session <folder>` | `outputs/real_camera/<session>/`: `calibration.json`, `compare.csv` (grid distance, pose-only reprojection error, line straightness per model), `figures/` |
+| Speed benchmark | parameters, latency (mean and standard deviation, batch 1) and memory of the lens models, undistortion remap, both detectors and one full frame, on CPU and GPU (FP32, FP16) | `python src/pipeline/benchmark_speed.py [--parts lens,remap,detectors,frame] [--devices cpu,cuda] [--runs 100] [--onnx]` | table on screen, `outputs/benchmark/speed.csv` |
+| One video per lens model | runs the full pipeline once per lens model on the same clip | `python src/pipeline/run_lens_models.py [--video <video>] [--start 60 --duration 120] [--models OurModel,TinyCNN]` | `outputs/lens_models/<video>_<model>.mp4` and `_camera.json` |
+| Warning demo | runs the warning module on a simulated road, no models needed | `python demo_synthetic.py drift` or `lane_change`, from `src/pipeline/warning/` | `risk_<scenario>.mp4`, `risk_<scenario>.jsonl` |
+| Load test | Locust load test of the dashboard API at several user counts; the dashboard must be running | `python tests/load/run_load_test.py --users 10,50,100,200 --time 60s` | `outputs/loadtest/summary.md` |
+| System figures | deployment architecture and session sequence diagrams | `python docs/architecture/system_figures.py` | `docs/architecture/figures/*.png` |
+| Checkpoints | download from or upload to the GitHub release (upload needs `gh auth login`) | `python scripts/download_models.py`, `python scripts/upload_models.py [--tag models-v3]` | `models/<name>/<name>.pt`; upload prints the SHA-256 lines for `download_models.py` |
 
 ## Data and licence notes
 

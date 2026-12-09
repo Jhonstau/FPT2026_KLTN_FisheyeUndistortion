@@ -1,4 +1,4 @@
-"""Load test for the dashboard API (thesis checklist 3.2).
+"""Load test for the dashboard API.
 
 Each simulated user behaves like an open dashboard tab: it polls /api/state (the page polls every 250 ms),
 now and then opens the saved-prediction list, changes a setting, and Prometheus scrapes /metrics.

@@ -1,18 +1,11 @@
-"""Measure the camera-to-laptop delay of the live source open in the dashboard, with screen flashes.
+"""This is the camera delay test. It measures the delay from the live camera to the laptop by flashing a window
+white at known times while the camera films the screen, and finding when the dashboard receives the bright frames.
 
-The delay from the camera to the laptop cannot be timed per frame: the camera and the laptop share no clock. This
-script measures it instead. A window on this screen flashes white at known times while the camera films the screen.
-The dashboard timestamps every frame as it arrives (/api/arrivals). The delay is "screen turned white" to "first
-frame where those pixels are bright", the median over all flashes. It is then stored in the dashboard
-(/api/camera_delay), saved for this camera and shown as the first part of the "Delay from camera to warning"
-bar (dashboard page and Grafana) whenever this camera is opened again: measure once per camera.
-
-    1. open the camera or stream in the dashboard
-    2. point the camera at this screen (30-50 cm; the window should cover a good part of the picture)
-    3. python src/pipeline/measure_camera_delay.py [--dashboard http://127.0.0.1:8501]
-
-Run it on the same computer as the dashboard (it compares the two programs' clocks). The result includes the
-screen's own display delay (about 10-30 ms) and the camera's exposure time.
+To use it, open the camera in the dashboard, point the camera at this screen (30-50 cm), then run on the same computer:
+    python src/pipeline/measure_camera_delay.py [--dashboard http://127.0.0.1:8501] [--size 1000x700] [--no-store]
+You will expect the input of the live camera already open in the dashboard, and the output of the median delay in ms,
+stored in the dashboard for this camera and shown as the first part of the "Delay from camera to warning" bar.
+The result includes the screen's own display delay (about 10-30 ms).
 """
 import argparse
 import json

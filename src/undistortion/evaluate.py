@@ -1,14 +1,11 @@
-"""
-Evaluate the lens models (Our Model, the two baselines and the three ablation runs) on the test split of the
-dataset: grid error (pixels), parameter MAE, PSNR and SSIM, each the mean over the test images.
+"""This is the lens model evaluation. It predicts every test image with each lens checkpoint and scores the grid
+distance (pixels), parameter MAE, PSNR and SSIM, each the mean over the test images.
 
-Every image is predicted on its own (no median over frames) from the checkpoint in models/<name>/<name>.pt.
-Writes outputs/evaluation/<name>_test.csv (one row per image) and outputs/evaluation/summary.csv.
-
-    python src/undistortion/evaluate.py --data <dataset>/test                     # all six lens checkpoints
+To use it, download the dataset (see README) and the checkpoints, then run:
+    python src/undistortion/evaluate.py --data <dataset>/test                          # all six lens checkpoints
     python src/undistortion/evaluate.py --data <dataset>/test --models OurModel --limit 500
-
-<dataset>/test holds images/ and labels.csv, as in the dataset published on Kaggle (see README).
+You will expect the input of <dataset>/test (images/ and labels.csv) and models/<name>/<name>.pt, and the output of
+outputs/evaluation/<name>_test.csv (one row per image) and outputs/evaluation/summary.csv.
 """
 
 import argparse
@@ -26,7 +23,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
 
-from undistortion.grid_loss import grid_px  # noqa: E402
+from undistortion.grid_distance import grid_px  # noqa: E402
 from undistortion.image_metrics import psnr_ssim  # noqa: E402
 from undistortion.lens_estimator import ALL_MODELS, LABEL_COLS, LABELS, ROOT, LensEstimator  # noqa: E402
 

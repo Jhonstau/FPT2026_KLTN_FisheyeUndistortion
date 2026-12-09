@@ -71,11 +71,9 @@ def sample_video() -> Path:
 CLASS_THRESH = {"pedestrian": 0.3544, "bicycle": 0.1221, "motorcycle": 0.2893, "vehicle": 0.25}
 # lens models in menu order: our model, the two baselines, then the three ablations of our model
 LENS_LABELS = {k: _LENS_NAMES[k] for k in LENS_MODELS}
-# vehicle detectors: YOLO26n run_2 (default; best.pt = epoch 9, highest Dev recall; 611 test images, mAP50 0.458)
-# and run_1 (2,998 test images, mAP50 0.630). Same architecture, same classes.
-DETECTOR_LABELS = {"yolo26n_run2": "YOLO26n run_2", "yolo26n_run1": "YOLO26n run_1"}
-DETECTOR_CKPTS = {"yolo26n_run2": PROJECT_ROOT / "models" / "YOLO26n_run2" / "YOLO26n_run2.pt",
-                  "yolo26n_run1": DEFAULT_OBJECT_CKPT}
+# vehicle detector: YOLO26n (best.pt = epoch 9, highest Dev recall; 611 test images, mAP50 0.458)
+DETECTOR_LABELS = {"yolo26n": "YOLO26n"}
+DETECTOR_CKPTS = {"yolo26n": DEFAULT_OBJECT_CKPT}
 BRANCHES = ("fisheye", "undistorted")
 BRANCH_LABELS = {"fisheye": "Fisheye input", "undistorted": "Undistorted input"}
 VIEW_BRANCHES = {"compare": BRANCHES, "fisheye": ("fisheye",), "undistorted": ("undistorted",)}
@@ -193,10 +191,8 @@ class Source:
             if not self.cap.isOpened():
                 self.cap = cv2.VideoCapture(int(spec))
         elif self.live:
-            # stream URL: decode on 1 thread. FFmpeg's default frame-threaded decoder holds back about one frame per
-            # thread before it returns any; on the EZVIZ camera (H.265, 15 fps, 20-thread laptop) that was 1.0 s of
-            # delay, measured 2026-12-05. 1 thread still keeps up with its 2320 x 2320 main stream.
-            # Open / read timeouts: OpenCV's default is 30 s, so a dropped stream used to hang that long.
+            # stream URL: decode on 1 thread (frame-threaded decoding holds back about one frame per thread);
+            # short open / read timeouts so a dropped stream does not hang.
             params = [cv2.CAP_PROP_N_THREADS, 1, cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 10000,
                       cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000] if hasattr(cv2, "CAP_PROP_N_THREADS") else []
             self.cap = cv2.VideoCapture(self.spec, cv2.CAP_FFMPEG, params) if params else cv2.VideoCapture(self.spec)
@@ -367,7 +363,7 @@ class Source:
 
 
 class ImageSource:
-    """A single still image (checklist 1.1: image input). It behaves like a one-frame video: the lens is
+    """A single still image. It behaves like a one-frame video: the lens is
     estimated on the image itself, the detectors run once, and the result stays on screen."""
 
     def __init__(self, path: str):
@@ -568,7 +564,7 @@ class Engine:
         self.controls = {"playing": False, "view": "compare", "pacing": "realtime", "speed": 1.0,
                          "crop_top": 0.4, "lane_thresh": 0.8, "conf_scale": 1.0, "warnings": True,
                          "turn_signal": "OFF", "vehicle_w": 1.8, "hud": False, "loop": True,
-                         "lens_model": DEFAULT_LENS_MODEL, "detector": "yolo26n_run2", "calib_samples": 40,
+                         "lens_model": DEFAULT_LENS_MODEL, "detector": "yolo26n", "calib_samples": 40,
                          "precision": "fp32", "detector_view": "virtual"}
         self.cmds: queue.Queue = queue.Queue()
         self.status = {"state": "loading", "message": "Loading detectors..."}
@@ -729,14 +725,12 @@ class Engine:
         c = self.controls
         return {"view": VIEW_LABELS[c["view"]], "crop_top": c["crop_top"], "lane_thresh": c["lane_thresh"],
                 "conf_scale": c["conf_scale"], "warnings": c["warnings"], "turn_signal": c["turn_signal"],
-                "lens_model": LENS_LABELS[c["lens_model"]], "detector": DETECTOR_LABELS[c.get("detector", "yolo26n_run2")],
+                "lens_model": LENS_LABELS[c["lens_model"]], "detector": DETECTOR_LABELS.get(c.get("detector"), "YOLO26n"),
                 "precision": c.get("precision", "fp32"),
                 "detector_view": DETECTOR_VIEW_LABELS[c.get("detector_view", "virtual")]}
 
     # -------------------------------------------------------------- model setup
     def _load_models(self):
-        if not DETECTOR_CKPTS[self.controls["detector"]].exists():      # e.g. a release without run_2's weights
-            self.controls["detector"] = "yolo26n_run1"
         self.predictor = PipelinePredictor(lane_checkpoint=DEFAULT_LANE_CKPT,
                                            object_checkpoint=DETECTOR_CKPTS[self.controls["detector"]],
                                            device=self.device, lane_thresh=self.controls["lane_thresh"],

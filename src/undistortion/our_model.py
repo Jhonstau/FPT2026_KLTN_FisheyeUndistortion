@@ -1,5 +1,5 @@
-# Our Model: MobileViTv2-0.75 with attention pooling (team model file, copied unchanged from the training script
-# src/undistortion/train/train_OurModel.py), plus the ablation switches at the end of this file.
+# Our Model: MobileViTv2-0.75 with attention pooling (the model code of src/undistortion/train/train_OurModel.py),
+# plus the ablation switches at the end of this file.
 """Kannala-Brandt parameter regression model.
 
 Predicts the focal length f and the distortion coefficients k1..k4 of the
@@ -7,9 +7,9 @@ Kannala-Brandt fisheye camera model from a single distorted image.
 
 Architecture
 ------------
-feature map backbone  (B, 512, 8, 8)
-  -> concat position embedding   -> (B, 515, 8, 8)
-  -> Conv 1x1  515 -> 512                  -> (B, 512, 8, 8)
+feature map backbone  (B, 384, 8, 8)   (mobilevitv2_075)
+  -> concat position embedding   -> (B, 387, 8, 8)
+  -> Conv 1x1  387 -> 512                  -> (B, 512, 8, 8)
   -> Flatten                               -> (B, 64, 512)   64 tokens
   -> LayerNorm                             -> (B, 64, 512)
   -> Attention pooling, 2 queries          -> (B, 2, 512)
@@ -19,7 +19,7 @@ feature map backbone  (B, 512, 8, 8)
 Input image
 -----------
 RGB tensor in [0, 1], shape (B, 3, 256, 256). The model applies the backbone
-normalization itself (stored as buffers). For timm `mobilevitv2_100.cvnets_in1k`
+normalization itself (stored as buffers). For timm `mobilevitv2_075.cvnets_in1k`
 the pretrained config is mean=(0, 0, 0), std=(1, 1, 1), bicubic, crop_pct=0.888,
 i.e. the backbone was trained on plain [0, 1] pixels, NOT ImageNet mean/std.
 Do not center-crop fisheye images (crop_pct is for ImageNet classification):
@@ -139,28 +139,28 @@ class KannalaBrandtHead(nn.Module):
 
 
 # ---------------------------------------------------------------------------
-# Model 1: MobileViTv2-1.0 backbone + Kannala-Brandt head
+# MobileViTv2-0.75 backbone + Kannala-Brandt head
 # ---------------------------------------------------------------------------
 class KannalaBrandtMobileViTv2(nn.Module):
-    """MobileViTv2-1.0 (ImageNet-1k pretrained, classifier removed) + KannalaBrandtHead.
+    """MobileViTv2-0.75 (ImageNet-1k pretrained, classifier removed) + KannalaBrandtHead.
 
     Input: RGB in [0, 1], (B, 3, 256, 256). With a 256x256 input the backbone
-    outputs (B, 512, 8, 8).
+    outputs (B, 384, 8, 8).
     forward() returns z-scores (for the loss); predict() returns f and k1..k4
     in their real units, using the label statistics stored in the buffers.
     """
 
-    def __init__(self, backbone_name: str = "mobilevitv2_100",
+    def __init__(self, backbone_name: str = "mobilevitv2_075",
                  pretrained: bool = True, **head_kwargs):
         super().__init__()
         # num_classes=0 and global_pool='' drop the classifier and pooling.
         self.backbone = timm.create_model(backbone_name, pretrained=pretrained,
                                           num_classes=0, global_pool="")
-        feat_channels = self.backbone.num_features  # 512 for mobilevitv2_100
+        feat_channels = self.backbone.num_features  # 384 for mobilevitv2_075
         self.head = KannalaBrandtHead(in_channels=feat_channels, **head_kwargs)
 
         # Image normalization taken from the timm pretrained config.
-        # mobilevitv2_100.cvnets_in1k: mean=(0, 0, 0), std=(1, 1, 1).
+        # mobilevitv2_075.cvnets_in1k: mean=(0, 0, 0), std=(1, 1, 1).
         pretrained_cfg = getattr(self.backbone, "pretrained_cfg", {}) or {}
         image_mean = pretrained_cfg.get("mean", (0.0, 0.0, 0.0))
         image_std = pretrained_cfg.get("std", (1.0, 1.0, 1.0))
@@ -180,7 +180,7 @@ class KannalaBrandtMobileViTv2(nn.Module):
     def forward(self, x: torch.Tensor, return_attn: bool = False) -> dict:
         """x: RGB in [0, 1]. Returns z-scores {"f", "k", "params"}."""
         x = (x - self.image_mean) / self.image_std
-        feat = self.backbone.forward_features(x)  # (B, 512, 8, 8)
+        feat = self.backbone.forward_features(x)  # (B, 384, 8, 8)
         return self.head(feat, return_attn=return_attn)
 
     @torch.no_grad()

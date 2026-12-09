@@ -33,13 +33,13 @@ from utils.bezier_dataset import IMAGENET_MEAN, IMAGENET_STD
 from utils.curve_utils import BezierSampler
 from utils.lane_pruning import Lane_Pruning
 
-# Lane model: BezierLaneNet ResNet-18, run "v2" (test F1 0.845 at threshold 0.8) -- the run the report uses.
+# Lane model: BezierLaneNet ResNet-18 (test F1 0.845 at threshold 0.8).
 # Checkpoints: models/<name>/<name>.pt (see README, "Checkpoints"). Lane model code: src/lane_detection/model.
 MODELS_DIR = PROJECT_ROOT / "models"
 LANE_MODEL_DIR = SRC / "lane_detection" / "model"
 DEFAULT_LANE_CKPT = MODELS_DIR / "BezierLaneNet" / "BezierLaneNet.pt"
 DEFAULT_LANE_THRESH = 0.8   # existence threshold picked on the dev set for this run (threshold_sweep_dev.csv)
-DEFAULT_OBJECT_CKPT = MODELS_DIR / "YOLO26n" / "YOLO26n.pt"            # YOLO26n run_1 (the dashboard uses run_2)
+DEFAULT_OBJECT_CKPT = MODELS_DIR / "YOLO26n_run2" / "YOLO26n_run2.pt"  # YOLO26n, the detector the dashboard uses
 # Lens model: "OurModel" (default), "TinyCNN" or "SingleNet" (baselines), or an ablation of our model,
 # see src/undistortion/lens_estimator.py
 
@@ -230,7 +230,7 @@ class PipelinePredictor:
             })
         return objects
 
-    # ------------------------------------------------------------ inference precision (checklist 1.4)
+    # ------------------------------------------------------------ inference precision
     @property
     def precision(self) -> str:
         return "fp16" if getattr(self, "_half", False) else "fp32"
@@ -300,8 +300,7 @@ class PipelinePredictor:
     __call__ = predict
 
 
-# Backwards-compatible name for existing callers; inference now uses two models.
-FullModelPredictor = PipelinePredictor
+FullModelPredictor = PipelinePredictor        # same class; the docstrings below use this name
 
 
 class ShowObjectFilter:
@@ -719,7 +718,7 @@ class Pipeline:
     để dừng sớm.
 
     `detector_view` (only with enable_undistort=True) chooses the picture the frozen detectors get:
-      - "square" (default, the old behaviour): centre square -> undistortion that keeps the camera's own aim ->
+      - "square" (default): centre square -> undistortion that keeps the camera's own aim ->
         crop_top_ratio / crop_bottom_ratio cut. Both detectors and the output video use that picture.
       - "virtual": the camera is re-aimed along the driving direction (found once per video from optical flow,
         src/undistortion/virtual_view.py) and each detector gets a view at the shape it was trained on:

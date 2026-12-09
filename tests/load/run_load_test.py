@@ -1,9 +1,9 @@
-"""Run the Locust load test at several user counts and write one summary table.
+"""This is the load test runner. It runs the Locust load test (locustfile.py) at several user counts.
 
-    .venv/Scripts/python.exe tests/load/run_load_test.py --host http://127.0.0.1:8501 --users 10,50,100,200 --time 60s
-
-Writes outputs/loadtest/<users>_stats.csv per step and outputs/loadtest/summary.md.
-The dashboard must already be running (with a video playing, so the processing loop competes for the machine).
+To use it, start the dashboard with a video playing, then run:
+    python tests/load/run_load_test.py --host http://127.0.0.1:8501 --users 10,50,100,200 --time 60s
+You will expect the input of a running dashboard, and the output of outputs/loadtest/u<users>_stats.csv per step
+and outputs/loadtest/summary.md.
 """
 import argparse
 import csv

@@ -1,34 +1,20 @@
 """
-Grid reprojection loss for Kannala-Brandt regression (after LaRecNet's global curvature constraint, Eq. 8).
+Grid distance: the evaluation metric of every lens model in the report, whatever loss it was trained with.
 
-Instead of comparing the 8 numbers, it compares what they do: a grid of incoming ray directions
-(32 angles from the axis x 32 around it) is projected through the predicted lens and through the true
-lens, and the loss is the mean pixel distance between the two projections. Two parameter sets that
-bend the image the same way score the same, so correlated k terms and their different scales need
-no hand-set weights. LaRecNet's Eq. 8 measures this on marked line pixels; a uniform grid needs no
-line labels. Projection is forward only (theta -> pixel), so r(theta) never has to be inverted.
-
-    L = grid_px / PIX_SCALE + HUBER_W * Huber(pred_z, true_z)
-
-The Huber term on z-scored parameters (weight 0.3) steadies the first epochs, when predictions are
-far off and the pixel term's gradients are large. PIX_SCALE puts ~10 px of error at loss 1.
-
-The grid of each sample stops where the TRUE lens reaches R_LIM pixels (the inscribed circle of the
-640 frame) or folds back, so every grid point is a pixel the image actually shows.
-
-Also used as an evaluation metric (grid_px, in pixels) for every model, whatever loss it trained with.
+A grid of 1,024 rays, 32 angles from the optical axis x 32 directions around it, is projected through the predicted
+lens and through the true lens with the Kannala-Brandt formula, and the grid distance is the mean pixel distance
+between the two projections. The 32 angles are the middles of 32 equal steps from 0 to the largest angle where the
+TRUE lens curve still rises and stays within R_LIM pixels (the inscribed circle of the 640 x 640 frame), at most
+THETA_CAP, so every ray lands on a pixel the image actually shows.
 """
 
 import math
 
 import torch
-import torch.nn.functional as F
 
 N_THETA, N_PHI = 32, 32
 R_LIM = 320.0          # pixels on the 640 frame
 THETA_CAP = 1.75       # rad, ~100 deg: no lens in either dataset reaches further
-PIX_SCALE = 10.0
-HUBER_W = 0.3
 
 
 def kb_radius(theta, k):
@@ -67,9 +53,3 @@ def grid_px(p_pred, p_true):
     xt, yt = project_grid(p_true, theta, phi)
     return torch.sqrt((xp - xt) ** 2 + (yp - yt) ** 2 + 1e-6).mean(dim=(1, 2))
 
-
-def curv_loss(pred_z, true_z, mean, std):
-    """pred_z / true_z: z-scored (B, 8); mean / std: tensors (8,) to get real units back."""
-    pred_z, true_z = pred_z.float(), true_z.float()
-    px = grid_px(pred_z * std + mean, true_z * std + mean).mean()
-    return px / PIX_SCALE + HUBER_W * F.smooth_l1_loss(pred_z, true_z), px

@@ -1,4 +1,4 @@
-# Continuous integration (thesis checklist 2.1, CI part): lint + unit and API tests on every push / pull request.
+# Continuous integration: lint + unit and API tests on every push / pull request.
 # The checkpoint tests (marker "slow") need the checkpoints, which are not in git,
 # so they skip here and run on a machine that has them:  .venv/Scripts/python.exe -m pytest
 # CD (build the Docker image, push it to ghcr.io, smoke-test, optional deploy) runs afterwards: .github/workflows/cd.yml

@@ -1,11 +1,10 @@
-"""Synthetic end-to-end test of risk_assessment.py (no models needed).
+"""This is a synthetic test of the warning module (risk_assessment.py). It simulates a straight 2-lane road and
+feeds the module lanes and boxes in the pipeline's formats, so no model is needed.
 
-Simulates a pinhole camera on a straight 2-lane road and feeds the module exactly the data formats the
-project produces: lane dicts (points in the ROI crop + crop_origin) and YOLO-style boxes.
-
+To use it, run from src/pipeline/warning/:
     python demo_synthetic.py drift          # drifts toward the right line, lead car brakes, car on the right
-    python demo_synthetic.py lane_change    # signalled lane change to the left (no vehicles)
-Writes risk_<scenario>.mp4 and risk_<scenario>.jsonl next to this file.
+    python demo_synthetic.py lane_change    # signalled lane change to the left, no vehicles
+You will expect no input, and the output of risk_<scenario>.mp4 and risk_<scenario>.jsonl next to this file.
 """
 import json
 import sys

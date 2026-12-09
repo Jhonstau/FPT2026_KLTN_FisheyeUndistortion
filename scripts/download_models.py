@@ -1,4 +1,4 @@
-"""Download the nine checkpoints from the GitHub release into models/<name>/<name>.pt.
+"""Download the eight checkpoints from the GitHub release into models/<name>/<name>.pt.
 
     python scripts/download_models.py                          # all checkpoints
     python scripts/download_models.py --models OurModel        # only some
@@ -24,8 +24,7 @@ SHA256 = {
     "OurModel_NoAttention_BaselineLoss": "1b2235cf8c7070724ae7c4a14eb96a0554a27ddf5f7a14d1b12a4a2155bc9e45",
     # lane and vehicle detection
     "BezierLaneNet": "65909ba8d3cd1a4425221e13df89e88e0be7ffad79f9ef6541bb3c4a57f2d7c9",
-    "YOLO26n_run2": "44a02f844d7127466742194c22a9b04167459901f11ca5692d23d9943f4b40e4",
-    "YOLO26n": "4d269f09139d16c5122f11a2f3f550caac289992e346bce34ced02fd46f59c97",
+    "YOLO26n_run2": "44a02f844d7127466742194c22a9b04167459901f11ca5692d23d9943f4b40e4",   # YOLO26n
 }
 MODELS = list(SHA256)
 ROOT = Path(__file__).resolve().parents[1]

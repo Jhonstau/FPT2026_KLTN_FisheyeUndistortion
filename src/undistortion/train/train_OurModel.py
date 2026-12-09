@@ -1,39 +1,35 @@
-# MobileViTv2-0.75 attention pooling run_1 (2026-12-04): the MobileViTv2-1.0 attention pooling run_1 kernel below with
-# only the backbone swapped to timm mobilevitv2_075 (teammate's request); head, loss, data, schedule and seed unchanged.
+# Our Model, training script: MobileViTv2-0.75 attention pooling run_1, seed 42 (seeds 1 and 2 differ
+# only in CONFIG["seed"]).
 #
-# MobileViTv2-1.0 attention pooling run_1 (2026-12-02): teammate's new_undistortion/model1.py + loss/loss.py on the run_5 kernel.
-# Model and loss code below is pasted unchanged. Loss image_size = (640, 640): f labels are in 640 px.
-# Validation / early stop / test metric: the old ray-grid pixel error (comparable with earlier runs).
+# Model: MobileViTv2-0.75 backbone (timm mobilevitv2_075, ImageNet-1k pretrained), feature map 384 x 8 x 8 for a
+# 256 x 256 input, plus 3 coordinate channels (x, y, r) -> 1 x 1 convolution 387 -> 512 -> 64 tokens -> LayerNorm ->
+# attention pooling with 2 queries -> one MLP for f and one for k1..k4. Output: the z-scores of [k1, k2, k3, k4, f]
+# (training-split statistics, norm_stats.json). In the dataset fx = fy = f and the centre is fixed at (320, 320).
 #
-# MobileViTv2-0.75 run_5 (2026-11-27): run_1 re-run with every loss logged per epoch (training and Dev loss,
-# grid and Huber terms, training split scored in eval mode); training unchanged.
+# Loss (KannalaBrandtLoss below, image_size 640 x 640): grid term + 0.2 x Smooth L1. A regular 32 x 32 grid of
+# points over the fisheye image is traced back to rays with the true lens and projected again with the predicted
+# lens; the grid term is the L1 distance in coordinates divided by 640, over the points where the true lens curve
+# still rises (searched up to 120 degrees). The Smooth L1 term (beta 1) is on the 5 z-scored parameters.
 #
-# Light Kannala-Brandt regressors on the dataset (2026-11-26): MobileNetV4-Conv-Small, EfficientViT-B0 and
-# MobileViTv2-0.75, each under 5M parameters, ImageNet-pretrained (timm), one per Kaggle account.
+# Validation, early stop and test metric: the grid distance in pixels (grid_px below): 32 ray angles (the middles
+# of 32 equal steps up to the largest angle where the true lens still rises and stays within 320 pixels, at most
+# 100 degrees) x 32 directions, projected with both lenses. The same metric scores every model in the report.
 #
-# Output: 5 numbers [k1, k2, k3, k4, f] (z-scored with the training split's norm_stats.json). No 12 radii, no
-# least-squares layer: the network outputs the Kannala-Brandt parameters directly. In the dataset fx = fy and
-# cx = cy = 320 always, so f stands for both focal lengths and the centre is fixed at (320, 320).
+# Data: every image is decoded once from the dataset zips into a 256 x 256 RGB array in RAM. Photometric
+# augmentation runs on the GPU (brightness, contrast and saturation 0.7-1.3, 5% grayscale, 30% Gaussian blur); there
+# is no geometric augmentation, because it would change the lens labels.
 #
-# Loss: grid reprojection loss after LaRecNet's global curvature constraint (Eq. 8): a 32 x 32 grid of ray
-# directions (32 angles from the axis x 32 around it) is projected through the predicted and the true lens with
-# the Kannala-Brandt formula; loss = mean pixel distance / 10 + 0.3 x Huber on the z-scored parameters. Same as
-# scripts/curv_loss.py and the TinyViT-21M / DINOv2 runs, so the grid pixel error is directly comparable.
+# Training: AdamW (backbone 3e-4, head 1e-3, weight decay 0.05), batch 64, 3 warm-up epochs then cosine decay, up to
+# 150 epochs, early stop after 30 epochs without a better Dev grid distance; the checkpoint with the lowest Dev grid
+# distance is kept (best.pt) and scored on the test split.
 #
-# Head: each model's standard pretrained head (global average pooling -> linear), no attention pooling.
-#
-# Data: every image is decoded ONCE from the zips into a 224 x 224 RGB uint8 array in RAM (about 10.5 GB).
-# The older notebooks decoded every JPEG on every epoch (6-7 min per epoch), which cannot fit 150 epochs into
-# Kaggle's 12 h limit. Photometric augmentation runs on the GPU; no geometric augmentation (it would change
-# the lens labels).
-#
-# Time limits: Kaggle kills a run at 12 h and drops its outputs. An epoch is only started if it is predicted to
-# end before CONFIG["train_stop_h"]; a batch loop that still runs past CONFIG["hard_stop_h"] - 0.1 h is cut
-# short. Test evaluation and all files are then written before CONFIG["hard_stop_h"] (11.5 h). best.pt,
-# last.pt and history.csv are also rewritten after every epoch.
+# Kaggle time limits: Kaggle stops a run at 12 h and drops its outputs. An epoch is only started if it is predicted
+# to end before CONFIG["train_stop_h"]; a batch loop that still runs past CONFIG["hard_stop_h"] - 0.1 h is cut
+# short. Test evaluation and all files are then written before CONFIG["hard_stop_h"] (11.5 h). best.pt, last.pt and
+# history.csv are also rewritten after every epoch.
 #
 # Local smoke test: FISH_INPUT=<dir with D/norm_stats.json and D/{train,val,test}/{labels.csv,images/}>
-# FISH_WORK=<out dir> FISH_SMOKE=1 python kernel_light_kb.py
+# FISH_WORK=<out dir> FISH_SMOKE=1 python train_OurModel.py
 import glob, json, math, os, queue, threading, time, zipfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
@@ -157,7 +153,7 @@ Y = {s: torch.tensor(DATA[s][1][LABEL5].to_numpy(np.float32)) for s in DATA}    
 
 
 # ---------------------------------------------------------------- model
-# ================= teammate model file (unchanged) =================
+# ================= model =================
 """Kannala-Brandt parameter regression model.
 
 Predicts the focal length f and the distortion coefficients k1..k4 of the
@@ -165,9 +161,9 @@ Kannala-Brandt fisheye camera model from a single distorted image.
 
 Architecture
 ------------
-feature map backbone  (B, 512, 8, 8)
-  -> concat position embedding   -> (B, 515, 8, 8)
-  -> Conv 1x1  515 -> 512                  -> (B, 512, 8, 8)
+feature map backbone  (B, 384, 8, 8)   (mobilevitv2_075)
+  -> concat position embedding   -> (B, 387, 8, 8)
+  -> Conv 1x1  387 -> 512                  -> (B, 512, 8, 8)
   -> Flatten                               -> (B, 64, 512)   64 tokens
   -> LayerNorm                             -> (B, 64, 512)
   -> Attention pooling, 2 queries          -> (B, 2, 512)
@@ -177,7 +173,7 @@ feature map backbone  (B, 512, 8, 8)
 Input image
 -----------
 RGB tensor in [0, 1], shape (B, 3, 256, 256). The model applies the backbone
-normalization itself (stored as buffers). For timm `mobilevitv2_100.cvnets_in1k`
+normalization itself (stored as buffers). For timm `mobilevitv2_075.cvnets_in1k`
 the pretrained config is mean=(0, 0, 0), std=(1, 1, 1), bicubic, crop_pct=0.888,
 i.e. the backbone was trained on plain [0, 1] pixels, NOT ImageNet mean/std.
 Do not center-crop fisheye images (crop_pct is for ImageNet classification):
@@ -297,28 +293,28 @@ class KannalaBrandtHead(nn.Module):
 
 
 # ---------------------------------------------------------------------------
-# Model 1: MobileViTv2-1.0 backbone + Kannala-Brandt head
+# MobileViTv2-0.75 backbone + Kannala-Brandt head
 # ---------------------------------------------------------------------------
 class KannalaBrandtMobileViTv2(nn.Module):
-    """MobileViTv2-1.0 (ImageNet-1k pretrained, classifier removed) + KannalaBrandtHead.
+    """MobileViTv2-0.75 (ImageNet-1k pretrained, classifier removed) + KannalaBrandtHead.
 
     Input: RGB in [0, 1], (B, 3, 256, 256). With a 256x256 input the backbone
-    outputs (B, 512, 8, 8).
+    outputs (B, 384, 8, 8).
     forward() returns z-scores (for the loss); predict() returns f and k1..k4
     in their real units, using the label statistics stored in the buffers.
     """
 
-    def __init__(self, backbone_name: str = "mobilevitv2_100",
+    def __init__(self, backbone_name: str = "mobilevitv2_075",
                  pretrained: bool = True, **head_kwargs):
         super().__init__()
         # num_classes=0 and global_pool='' drop the classifier and pooling.
         self.backbone = timm.create_model(backbone_name, pretrained=pretrained,
                                           num_classes=0, global_pool="")
-        feat_channels = self.backbone.num_features  # 512 for mobilevitv2_100
+        feat_channels = self.backbone.num_features  # 384 for mobilevitv2_075
         self.head = KannalaBrandtHead(in_channels=feat_channels, **head_kwargs)
 
         # Image normalization taken from the timm pretrained config.
-        # mobilevitv2_100.cvnets_in1k: mean=(0, 0, 0), std=(1, 1, 1).
+        # mobilevitv2_075.cvnets_in1k: mean=(0, 0, 0), std=(1, 1, 1).
         pretrained_cfg = getattr(self.backbone, "pretrained_cfg", {}) or {}
         image_mean = pretrained_cfg.get("mean", (0.0, 0.0, 0.0))
         image_std = pretrained_cfg.get("std", (1.0, 1.0, 1.0))
@@ -338,7 +334,7 @@ class KannalaBrandtMobileViTv2(nn.Module):
     def forward(self, x: torch.Tensor, return_attn: bool = False) -> dict:
         """x: RGB in [0, 1]. Returns z-scores {"f", "k", "params"}."""
         x = (x - self.image_mean) / self.image_std
-        feat = self.backbone.forward_features(x)  # (B, 512, 8, 8)
+        feat = self.backbone.forward_features(x)  # (B, 384, 8, 8)
         return self.head(feat, return_attn=return_attn)
 
     @torch.no_grad()
@@ -425,7 +421,7 @@ def build_model(pretrained: bool = True, **kwargs) -> KannalaBrandtMobileViTv2:
     return KannalaBrandtMobileViTv2(pretrained=pretrained, **kwargs)
 
 
-# ================= teammate loss file (unchanged) =================
+# ================= loss =================
 """Loss for Kannala-Brandt parameter regression.
 
 total = grid_loss + 0.2 * parameter_loss
@@ -634,8 +630,8 @@ import torch.nn as nn
 
 
 class Wrapped(nn.Module):
-    """Teammate model -> one (B, 5) z-score tensor in this kernel's order [k1, k2, k3, k4, f].
-    Input already in [0, 1]: the teammate model applies the backbone normalization itself."""
+    """Model -> one (B, 5) z-score tensor in this script's order [k1, k2, k3, k4, f].
+    Input already in [0, 1]: the model applies the backbone normalization itself."""
     def __init__(self, net):
         super().__init__()
         self.net = net
@@ -649,12 +645,12 @@ net = KannalaBrandtMobileViTv2(backbone_name=CONFIG["model_name"], pretrained=Tr
 net.set_label_stats(stats["fx"]["mean"], stats["fx"]["std"],
                     [stats[c]["mean"] for c in ("k1", "k2", "k3", "k4")],
                     [stats[c]["std"] for c in ("k1", "k2", "k3", "k4")])          # train-split statistics
-# zero-start output layers: the model begins by predicting the mean lens (z = 0), as in the earlier runs
+# zero-start output layers: the model begins by predicting the mean lens (z = 0)
 for lin in [m for m in net.head.modules() if isinstance(m, nn.Linear) and m.out_features in (1, 4, 5)]:
     nn.init.zeros_(lin.weight); nn.init.zeros_(lin.bias)
 model = Wrapped(net).to(DEVICE)
 cfg = net.backbone.pretrained_cfg
-IMG_MEAN = torch.zeros(1, 3, 1, 1, device=DEVICE)      # normalization happens inside the teammate model
+IMG_MEAN = torch.zeros(1, 3, 1, 1, device=DEVICE)      # normalization happens inside the model
 IMG_STD = torch.ones(1, 3, 1, 1, device=DEVICE)
 N_PARAMS = sum(p.numel() for p in model.parameters())
 head_ids = {id(p) for p in net.head.parameters()}
@@ -686,9 +682,9 @@ GMACS = macs(model) / 1e9
 print(f"{GMACS:.3f} GMAC at {CONFIG['img_size']}", flush=True)
 
 
-# ---------------------------------------------------------------- loss: Kannala-Brandt + 32 x 32 ray grid
+# ---------------------------------------------------------------- loss + grid distance (32 angles x 32 directions)
 N_THETA, N_PHI = 32, 32
-R_LIM, THETA_CAP, PIX_SCALE, HUBER_W = 320.0, 1.75, 10.0, 0.3
+R_LIM, THETA_CAP = 320.0, 1.75
 
 
 def kb_radius(theta, k):
@@ -721,7 +717,7 @@ def grid_px(p_pred, p_true):
 
 
 def kb_terms(pred_z, y_real):
-    """Teammate loss terms: grid (L1, [0, 1] coordinates) and 0.2 x smooth L1 on z-scores."""
+    """Loss terms: grid (L1, [0, 1] coordinates) and 0.2 x smooth L1 on z-scores."""
     pred_z = pred_z.float()
     true_z = (y_real - MEAN5) / STD5
     p = pred_z * STD5 + MEAN5

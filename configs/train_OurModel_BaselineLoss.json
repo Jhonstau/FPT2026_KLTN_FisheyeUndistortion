@@ -1,7 +1,7 @@
 {
-  "run_name": "MobileViTv2-0.75 ablation run_2 (baseline loss)",
+  "run_name": "MobileViTv2-0.75 ablation run_5 (parameter loss)",
   "no_attention": false,
-  "baseline_loss": true,
+  "param_loss": true,
   "model_name": "mobilevitv2_075",
   "img_size": 256,
   "batch": 64,
