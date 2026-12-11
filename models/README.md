@@ -9,11 +9,11 @@ Each folder holds one model; every file is named after its model.
 
 | Folder | Model | Role | Parameters | Test result |
 |---|---|---|---|---|
-| `OurModel/` | Our Model: MobileViTv2-0.75 with attention pooling, 5 outputs (k1 to k4, f), our loss | lens estimation, ours | 4.00 M | grid error 5.31 pixels, PSNR 23.64 dB, SSIM 0.729 |
-| `TinyCNN/` | TinyCNN (arXiv:2609.20290) with a regression head, 5 outputs, Smooth L1 | lens estimation, baseline | 0.22 M | grid error 7.86 pixels, PSNR 22.19 dB, SSIM 0.706 |
-| `SingleNet/` | SingleNet (Inception-V3 backbone) with classification outputs, 5 outputs | lens estimation, baseline | 59.80 M | grid error 9.14 pixels, PSNR 23.09 dB, SSIM 0.722 |
-| `OurModel_NoAttention/` | Ablation: No Attention (backbone self-attention removed, mean pooling instead of attention pooling) | lens estimation, ablation | 2.30 M | grid error 5.61 pixels, PSNR 23.46 dB, SSIM 0.725 |
-| `OurModel_BaselineLoss/` | Ablation: Baseline Loss (Smooth L1 on the parameters only, the baseline models' loss, instead of our loss) | lens estimation, ablation | 4.00 M | pending |
+| `OurModel/` | Our Model: MobileViTv2-0.75 with attention pooling, 5 outputs (k1 to k4, f), our loss | lens estimation, ours | 3.99 M | PSNR 23.64 dB, SSIM 0.729 |
+| `TinyCNN/` | TinyCNN (arXiv:2609.20290) with a regression head, 5 outputs, Smooth L1 | lens estimation, baseline | 0.21 M | PSNR 22.19 dB, SSIM 0.706 |
+| `SingleNet/` | SingleNet (Inception-V3 backbone) with classification outputs, 5 outputs | lens estimation, baseline | 59.79 M | PSNR 23.09 dB, SSIM 0.722 |
+| `OurModel_NoAttention/` | Ablation: No Attention (backbone self-attention removed, mean pooling instead of attention pooling) | lens estimation, ablation | 2.30 M | PSNR 23.46 dB, SSIM 0.725 |
+| `OurModel_BaselineLoss/` | Ablation: Baseline Loss (Smooth L1 on the parameters only, the baseline models' loss, instead of our loss) | lens estimation, ablation | 3.99 M | pending |
 | `OurModel_NoAttention_BaselineLoss/` | Ablation: No Attention + Baseline Loss | lens estimation, ablation | 2.30 M | pending |
 | `BezierLaneNet/` | BezierLaneNet, ResNet-18 backbone | lane detection | 4.10 M | F1 0.845 (TuSimple, CULane, CurveLanes) |
 | `YOLO26n_run2/` | YOLO26n (best checkpoint = highest Dev recall, epoch 9) | vehicle and road-user detection | 2.38 M | mAP50 0.458, mAP50-95 0.262 (611 test images) |
@@ -32,7 +32,7 @@ segmentation head, YOLO26n with its layers fused.
 | `history_<name>.csv` | loss and metric per epoch |
 | `train_<name>.log` | Kaggle training log |
 | `predictions_<name>.csv` | per-image test predictions (lens models) |
-| `image_metrics_<name>.csv` | per-image grid error, PSNR and SSIM (lens models) |
+| `image_metrics_<name>.csv` | per-image PSNR and SSIM (lens models) |
 | `test_metrics_per_class_<name>.csv`, `latency_<name>.csv` | per-class test results and latency (YOLO26n) |
 | `training_curves_<name>.png`, other `*.png` | figures of the run |
 

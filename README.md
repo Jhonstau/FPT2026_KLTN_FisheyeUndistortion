@@ -17,7 +17,7 @@
 
 | Path | Contents |
 |---|---|
-| `src/undistortion/` | lens models (`lens_estimator.py`, `our_model.py`, `tinycnn.py`, `singlenet.py`), undistortion, re-aimed views for the detectors (`virtual_view.py`), grid distance, image metrics, `evaluate.py`, real-camera check (`real_camera_calibration.py`); `train/` training code (`train_<model>`); `data/` synthetic fisheye dataset generation |
+| `src/undistortion/` | lens models (`lens_estimator.py`, `our_model.py`, `tinycnn.py`, `singlenet.py`), undistortion, re-aimed views for the detectors (`virtual_view.py`), image metrics, `evaluate.py`, real-camera check (`real_camera_calibration.py`); `train/` training code (`train_<model>`); `data/` synthetic fisheye dataset generation |
 | `src/lane_detection/` | BezierLaneNet (`model/bezierlanenet.py`), lane data preparation (`data/`), training notebook (`train/`) |
 | `src/object_detection/` | detection dataset building (`data/`, including the image list `dataset_YOLO26n_run2.csv`), YOLO26n training (`train/`) |
 | `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`), camera delay test (`measure_camera_delay.py`), speed benchmark (`benchmark_speed.py`), one video per lens model (`run_lens_models.py`) |
@@ -171,7 +171,7 @@ python src/undistortion/evaluate.py --data <dataset>/test
 ```
 
 Predicts every test image with the six lens checkpoints and writes `outputs/evaluation/summary.csv` (parameters, mean
-grid error, mean PSNR and SSIM, parameter MAE) and one CSV per model.
+PSNR and SSIM, parameter MAE) and one CSV per model.
 
 The training logs and per-epoch histories behind the report's figures are in `models/<model>/`.
 
@@ -180,8 +180,8 @@ The training logs and per-epoch histories behind the report's figures are in `mo
 | Tool | What it does | Command | Output |
 |---|---|---|---|
 | Camera delay test | times the delay from the live camera to the laptop with screen flashes; open the camera in the dashboard and point it at the screen first | `python src/pipeline/measure_camera_delay.py` | median delay in ms, stored in the dashboard per camera (first part of the delay bar, also in Grafana) |
-| Lens evaluation | grid distance, parameter MAE, PSNR and SSIM of the lens models on the test split (see section 5) | `python src/undistortion/evaluate.py --data <dataset>/test [--models OurModel] [--limit 500]` | `outputs/evaluation/summary.csv`, `outputs/evaluation/<name>_test.csv` |
-| Real-camera lens check | calibrates a real fisheye camera with a checkerboard, then scores each lens model against it; three steps: `capture` (live preview, saves board views; `--screen` shows the board on this screen), `calibrate`, `compare` | `python src/undistortion/real_camera_calibration.py capture --url <stream URL>`, then `calibrate --session <folder>`, then `compare --session <folder>` | `outputs/real_camera/<session>/`: `calibration.json`, `compare.csv` (grid distance, pose-only reprojection error, line straightness per model), `figures/` |
+| Lens evaluation | parameter MAE, PSNR and SSIM of the lens models on the test split (see section 5) | `python src/undistortion/evaluate.py --data <dataset>/test [--models OurModel] [--limit 500]` | `outputs/evaluation/summary.csv`, `outputs/evaluation/<name>_test.csv` |
+| Real-camera lens check | calibrates a real fisheye camera with a checkerboard, then scores each lens model against it; three steps: `capture` (live preview, saves board views; `--screen` shows the board on this screen), `calibrate`, `compare` | `python src/undistortion/real_camera_calibration.py capture --url <stream URL>`, then `calibrate --session <folder>`, then `compare --session <folder>` | `outputs/real_camera/<session>/`: `calibration.json`, `compare.csv` (pose-only reprojection error, line straightness per model), `figures/` |
 | Speed benchmark | parameters, latency (mean and standard deviation, batch 1) and memory of the lens models, undistortion remap, both detectors and one full frame, on CPU and GPU (FP32, FP16) | `python src/pipeline/benchmark_speed.py [--parts lens,remap,detectors,frame] [--devices cpu,cuda] [--runs 100] [--onnx]` | table on screen, `outputs/benchmark/speed.csv` |
 | One video per lens model | runs the full pipeline once per lens model on the same clip | `python src/pipeline/run_lens_models.py [--video <video>] [--start 60 --duration 120] [--models OurModel,TinyCNN]` | `outputs/lens_models/<video>_<model>.mp4` and `_camera.json` |
 | Warning demo | runs the warning module on a simulated road, no models needed | `python demo_synthetic.py drift` or `lane_change`, from `src/pipeline/warning/` | `risk_<scenario>.mp4`, `risk_<scenario>.jsonl` |
