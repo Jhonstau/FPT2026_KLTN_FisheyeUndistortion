@@ -1,0 +1,6 @@
+predicted,pedestrian,bicycle,motorcycle,vehicle,background
+pedestrian,0.33,0.10,0.02,,0.20
+bicycle,,0.18,,,0.01
+motorcycle,0.01,0.03,0.49,,0.09
+vehicle,,0.07,0.01,0.61,0.71
+background,0.65,0.62,0.48,0.38,
