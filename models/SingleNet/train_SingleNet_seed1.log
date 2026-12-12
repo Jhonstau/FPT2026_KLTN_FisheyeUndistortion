@@ -1,0 +1,53 @@
+[{"stream_name":"stdout","time":20.270819502,"data":"device: cuda | GPUs: 2 | timm: 1.0.32\n"}
+,{"stream_name":"stdout","time":20.276693504,"data":"GPU: Tesla T4 | sm_75 | torch 2.11.0+cu130 | cuda 13.0\n"}
+,{"stream_name":"stdout","time":20.602180227,"data":"INPUT_DIR = /kaggle/input/notebooks/dangnguyenminhduy/fisheye-v3-dataset-d/D\n"}
+,{"stream_name":"stdout","time":20.602611743,"data":"contents: ['labels_test.csv', 'labels_train.csv', 'labels_val.csv', 'norm_stats.json', 'test.zip', 'train.zip', 'val.zip']\n"}
+,{"stream_name":"stdout","time":20.624439648,"data":"extracting train.zip ...\n"}
+,{"stream_name":"stdout","time":51.217480962,"data":"extracting val.zip ...\n"}
+,{"stream_name":"stdout","time":53.609668687,"data":"extracting test.zip ...\n"}
+,{"stream_name":"stdout","time":61.071479694,"data":"train: 60946 rows @ /kaggle/temp/train/train\n"}
+,{"stream_name":"stdout","time":61.099522936,"data":"val: 4574 rows @ /kaggle/temp/val/val\n"}
+,{"stream_name":"stdout","time":61.123508299,"data":"test: 4480 rows @ /kaggle/temp/test/test\n"}
+,{"stream_name":"stdout","time":61.142853023,"data":"  [RAM after data setup] avail 31.3GB / 33.7GB (7% used)\n"}
+,{"stream_name":"stdout","time":62.688220823,"data":"label min: [-1.9999787e-02 -7.9999968e-02  3.5629061e-08 -1.7999455e-03\n"}
+,{"stream_name":"stdout","time":62.688256844,"data":"  1.3773401e+02]\n"}
+,{"stream_name":"stdout","time":62.688697325,"data":"label max: [1.3999762e-02 1.1499940e-02 1.9999979e-02 9.9988445e-04 3.1043115e+02]\n"}
+,{"stream_name":"stdout","time":62.689356748,"data":"bins: [61, 61, 61, 61, 46] | bin width: [5.66659123e-04 1.52499850e-03 3.33332395e-04 4.66638322e-05\n"}
+,{"stream_name":"stdout","time":62.689377694,"data":" 3.83771430e+00]\n"}
+,{"stream_name":"stdout","time":72.807767894,"data":"flattened features: 131072 | heads: 5\n"}
+,{"stream_name":"stdout","time":72.808081763,"data":"input: (3, 299, 299) | mean/std: (0.5, 0.5, 0.5) (0.5, 0.5, 0.5)\n"}
+,{"stream_name":"stdout","time":72.809455919,"data":"params: 59.8M\n"}
+,{"stream_name":"stdout","time":73.108527866,"data":"training on a single GPU: Tesla T4\n"}
+,{"stream_name":"stdout","time":73.504625095,"data":"batches: 952 72 70\n"}
+,{"stream_name":"stdout","time":80.280252734,"data":"scorer check on 24 images: PSNR mean 22.350 (official 22.350, largest difference 0.0003 dB), SSIM mean 0.7285 (official 0.7285, largest difference 0.00003)\n"}
+,{"stream_name":"stdout","time":80.282637219,"data":"training starts at 0.02 h | Dev PSNR on cuda:1\n"}
+,{"stream_name":"stdout","time":658.003145428,"data":"[001/15] train loss 19.7598 | dev loss 19.3512 | dev PSNR 21.825 dB SSIM 0.6934 failed 4 | 577s (PSNR 24s) | 0.18 h *\n"}
+,{"stream_name":"stdout","time":658.345218448,"data":"  [RAM end e1] avail 29.9GB / 33.7GB (11% used)\n"}
+,{"stream_name":"stdout","time":1243.566981195,"data":"[002/15] train loss 19.1768 | dev loss 18.9977 | dev PSNR 22.507 dB SSIM 0.7051 failed 3 | 585s (PSNR 24s) | 0.34 h *\n"}
+,{"stream_name":"stdout","time":1243.920682543,"data":"  [RAM end e2] avail 29.6GB / 33.7GB (12% used)\n"}
+,{"stream_name":"stdout","time":1837.824943748,"data":"[003/15] train loss 18.8278 | dev loss 18.9322 | dev PSNR 22.661 dB SSIM 0.7086 failed 2 | 593s (PSNR 24s) | 0.50 h *\n"}
+,{"stream_name":"stdout","time":1838.177792961,"data":"  [RAM end e3] avail 29.6GB / 33.7GB (12% used)\n"}
+,{"stream_name":"stdout","time":2439.794552364,"data":"[004/15] train loss 18.3010 | dev loss 19.0478 | dev PSNR 22.642 dB SSIM 0.7077 failed 4 | 601s (PSNR 24s) | 0.67 h\n"}
+,{"stream_name":"stdout","time":2440.151645219,"data":"  [RAM end e4] avail 29.8GB / 33.7GB (11% used)\n"}
+,{"stream_name":"stdout","time":3038.744001429,"data":"[005/15] train loss 17.1699 | dev loss 19.8919 | dev PSNR 22.654 dB SSIM 0.7079 failed 2 | 598s (PSNR 24s) | 0.84 h\n"}
+,{"stream_name":"stdout","time":3039.10830682,"data":"  [RAM end e5] avail 29.8GB / 33.7GB (12% used)\n"}
+,{"stream_name":"stdout","time":3644.523115555,"data":"[006/15] train loss 14.5614 | dev loss 22.1357 | dev PSNR 22.536 dB SSIM 0.7047 failed 4 | 605s (PSNR 24s) | 1.01 h\n"}
+,{"stream_name":"stdout","time":3644.880558077,"data":"  [RAM end e6] avail 29.7GB / 33.7GB (12% used)\n"}
+,{"stream_name":"stdout","time":4246.52641339,"data":"[007/15] train loss 10.3346 | dev loss 24.5353 | dev PSNR 22.519 dB SSIM 0.7057 failed 4 | 601s (PSNR 24s) | 1.17 h\n"}
+,{"stream_name":"stdout","time":4246.882028188,"data":"  [RAM end e7] avail 29.8GB / 33.7GB (11% used)\n"}
+,{"stream_name":"stdout","time":4840.64601445,"data":"[008/15] train loss 6.4311 | dev loss 26.4446 | dev PSNR 22.496 dB SSIM 0.7063 failed 5 | 593s (PSNR 24s) | 1.34 h\n"}
+,{"stream_name":"stdout","time":4841.002630554,"data":"  [RAM end e8] avail 29.7GB / 33.7GB (12% used)\n"}
+,{"stream_name":"stdout","time":5439.987521468,"data":"[009/15] train loss 3.4834 | dev loss 28.8868 | dev PSNR 22.565 dB SSIM 0.7073 failed 4 | 599s (PSNR 24s) | 1.51 h\n"}
+,{"stream_name":"stdout","time":5440.35516541,"data":"  [RAM end e9] avail 29.7GB / 33.7GB (12% used)\n"}
+,{"stream_name":"stdout","time":5440.355321992,"data":"    early stop at epoch 9 (6 epochs without a better Dev PSNR)\n"}
+,{"stream_name":"stdout","time":5440.355365843,"data":"best epoch 3, Dev PSNR 22.661 dB | training ended at 1.51 h\n"}
+,{"stream_name":"stdout","time":5660.738783515,"data":"test PSNR / SSIM of 4480 images in 199 s\n"}
+,{"stream_name":"stdout","time":5660.890107183,"data":"TEST {'loss': 18.928260803222656, 'psnr_mean': 23.09555558147226, 'psnr_median': 21.961193685943137, 'ssim_mean': 0.7217037082649759, 'ssim_median': 0.7386851506229781, 'failed': 0, 'mae_k1': 0.0100165662618904, 'mae_k2': 0.020934739626420753, 'mae_k3': 0.006173864123260029, 'mae_k4': 0.0008486957973390797, 'mae_f': 10.79090725694384}\n"}
+,{"stream_name":"stdout","time":5670.571585782,"data":"done at 1.57 h | files: ['best.pt', 'dev_predictions', 'history.csv', 'image_metrics_test.csv', 'last.pt', 'metrics.json', 'predictions_test.csv', 'training_curves.png']\n"}
+,{"stream_name":"stderr","time":5677.955748723,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":5677.955788556,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":5678.166463632,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":5678.166491682,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":5678.929079535,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":5679.989080309,"data":"[NbConvertApp] Writing 458782 bytes to __results__.html\n"}
+]

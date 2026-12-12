@@ -1,12 +1,12 @@
 """Lens models: the curve least-squares layer, the TinyCNN and Our Model shapes (no checkpoint needed), and Our Model,
-the two baselines and the three ablation runs loaded from their checkpoints (skipped when models/<name>/<name>.pt is
-missing, for example in CI)."""
+the two baselines and the three ablation runs loaded from their checkpoints, every seed (skipped when
+models/<name>/<name>_seed<seed>.pt is missing, for example in CI)."""
 import numpy as np
 import pytest
 import torch
 
 from undistortion.lens_curve import PINV, TH_OUT, coef_to_params, curve_radii, radii_to_params
-from undistortion.lens_estimator import ALL_MODELS, LensEstimator, checkpoint_path
+from undistortion.lens_estimator import ALL_MODELS, SEEDS, LensEstimator, checkpoint_path
 from undistortion.tinycnn import TinyCNN
 
 
@@ -53,12 +53,13 @@ PARAMS = {"OurModel": 3_996_278, "TinyCNN": 216_965, "SingleNet": 59_796_738,
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("name", list(ALL_MODELS))
-def test_checkpoint_predicts_a_plausible_lens(name):
-    if not checkpoint_path(name).exists():
-        pytest.skip(f"{checkpoint_path(name)} not present")
+def test_checkpoint_predicts_a_plausible_lens(name, seed):
+    if not checkpoint_path(name, seed).exists():
+        pytest.skip(f"{checkpoint_path(name, seed)} not present")
     pytest.importorskip("timm")
-    est = LensEstimator(name, device="cpu")
+    est = LensEstimator(name, device="cpu", seed=seed)
     assert sum(p.numel() for p in est.model.parameters()) == PARAMS[name]
     frames = [np.random.default_rng(i).integers(0, 255, (640, 640, 3), dtype=np.uint8) for i in range(3)]
     P = est.predict_params(frames)

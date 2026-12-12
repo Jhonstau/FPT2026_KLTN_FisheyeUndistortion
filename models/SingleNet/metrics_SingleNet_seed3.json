@@ -1,0 +1,54 @@
+{
+  "run_name": "SingleNet seed 3",
+  "model": "inception_v3.tv_in1k",
+  "params": 59796738,
+  "img_size": 299,
+  "best_epoch": 4,
+  "epochs_run": 10,
+  "stop_reason": "early stop at epoch 10 (6 epochs without a better Dev PSNR)",
+  "selected_on": "dev PSNR (mean)",
+  "best_dev_psnr": 22.72660185636627,
+  "test": {
+    "loss": 19.095661163330078,
+    "psnr_mean": 22.912102764745327,
+    "psnr_median": 21.84242608722164,
+    "ssim_mean": 0.7178177459772328,
+    "ssim_median": 0.7338929441037597,
+    "failed": 0,
+    "mae_k1": 0.010606413909837695,
+    "mae_k2": 0.01982221957745531,
+    "mae_k3": 0.005878991232363059,
+    "mae_k4": 0.0008856549875073513,
+    "mae_f": 10.941430578913007
+  },
+  "latency": {
+    "t4_fp32_ms": 12.866452932357788,
+    "t4_fp16_ms": 17.168784141540527
+  },
+  "scorer_check_max_diff": [
+    0.00030173435815328276,
+    3.323557808676547e-05
+  ],
+  "gpu": "Tesla T4",
+  "train_hours": 1.6648113066620296,
+  "total_hours": 1.730647510819965,
+  "smoke": false,
+  "config": {
+    "run_name": "SingleNet seed 3",
+    "variant": "deepcalib_singlenet_cls_v3D",
+    "model_name": "inception_v3.tv_in1k",
+    "img_size": 299,
+    "batch": 64,
+    "epochs": 15,
+    "lr": 0.0001,
+    "wd": 0.05,
+    "warmup_epochs": 2,
+    "patience": 6,
+    "num_workers": 2,
+    "seed": 3,
+    "loss": "ce",
+    "lr_head": null,
+    "data_subdir": "D",
+    "time_budget_h": 10.75
+  }
+}

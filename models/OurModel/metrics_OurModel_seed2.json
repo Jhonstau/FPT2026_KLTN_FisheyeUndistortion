@@ -1,0 +1,53 @@
+{
+  "run_name": "Our Model seed 2",
+  "model": "mobilevitv2_075",
+  "params": 3996278,
+  "gmac": 1.075275008,
+  "img_size": 256,
+  "best_epoch": 20,
+  "epochs_run": 50,
+  "stop_reason": "early stop at epoch 50 (30 epochs without a better Dev PSNR)",
+  "selected_on": "dev PSNR (mean)",
+  "best_dev_psnr": 23.355617300654806,
+  "test": {
+    "loss": 0.0851786807179451,
+    "psnr_mean": 23.711586241370604,
+    "psnr_median": 22.337835616591555,
+    "ssim_mean": 0.7297192428983174,
+    "ssim_median": 0.7443552580384549,
+    "failed": 1,
+    "mae_k1": 0.008526519257992707,
+    "mae_k2": 0.017327017916242023,
+    "mae_k3": 0.005124646264349053,
+    "mae_k4": 0.0006954850253638289,
+    "mae_f": 9.668134825570244
+  },
+  "latency": {
+    "t4_fp32_ms": 10.631648302078247,
+    "t4_fp16_ms": 14.793453216552734
+  },
+  "scorer_check_max_diff": [
+    0.00030173435815328276,
+    3.323557808676547e-05
+  ],
+  "gpu": "Tesla T4",
+  "train_hours": 4.4010739594035675,
+  "total_hours": 4.467802281975747,
+  "smoke": false,
+  "config": {
+    "run_name": "Our Model seed 2",
+    "model_name": "mobilevitv2_075",
+    "img_size": 256,
+    "batch": 64,
+    "epochs": 150,
+    "lr": 0.0003,
+    "lr_head": 0.001,
+    "wd": 0.05,
+    "warmup_epochs": 3,
+    "patience": 30,
+    "seed": 2,
+    "data_subdir": "D",
+    "train_stop_h": 10.75,
+    "hard_stop_h": 11.5
+  }
+}

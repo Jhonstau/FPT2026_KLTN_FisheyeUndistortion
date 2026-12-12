@@ -1,0 +1,63 @@
+[{"stream_name":"stdout","time":20.609574788,"data":"No Attention seed 1 | GPU Tesla T4 | torch 2.11.0+cu130 | timm 1.0.30 | cpus 4\n"}
+,{"stream_name":"stdout","time":259.394250938,"data":"train: 60946 images (256, 256, 3) decoded in 237s (12.0 GB) | 0.07 h\n"}
+,{"stream_name":"stdout","time":275.024029577,"data":"val: 4574 images (256, 256, 3) decoded in 15s (0.9 GB) | 0.08 h\n"}
+,{"stream_name":"stdout","time":290.581134448,"data":"test: 4480 images (256, 256, 3) decoded in 15s (0.9 GB) | 0.08 h\n"}
+,{"stream_name":"stderr","time":291.215002893,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":292.084005565,"data":"no attention: 9 backbone blocks MLP-only + mean pooling head | 3.996M -\u003e 2.301M params\n"}
+,{"stream_name":"stdout","time":292.084078081,"data":"loss: grid L1 in [0, 1] + 0.2 x Smooth L1\n"}
+,{"stream_name":"stdout","time":292.132292114,"data":"model mobilevitv2_075: 2.301M params | pretrained mean/std (0.0, 0.0, 0.0) (1.0, 1.0, 1.0)\n"}
+,{"stream_name":"stdout","time":296.346493828,"data":"0.899 GMAC at 256\n"}
+,{"stream_name":"stdout","time":300.722085277,"data":"scorer check on 24 images: PSNR mean 22.350 (official 22.350, largest difference 0.0003 dB), SSIM mean 0.7285 (official 0.7285, largest difference 0.00003)\n"}
+,{"stream_name":"stdout","time":300.724847671,"data":"training starts at 0.08 h | Dev PSNR on cuda:1\n"}
+,{"stream_name":"stdout","time":560.870226643,"data":"[001/150] train loss 0.0996 | dev loss 0.0914 | dev PSNR 22.182 dB SSIM 0.6975 failed 4 | 260s (PSNR 24s) | 0.16 h *\n"}
+,{"stream_name":"stdout","time":819.945025597,"data":"[002/150] train loss 0.0907 | dev loss 0.0867 | dev PSNR 22.549 dB SSIM 0.7031 failed 3 | 259s (PSNR 24s) | 0.23 h *\n"}
+,{"stream_name":"stdout","time":1079.131355485,"data":"[003/150] train loss 0.0870 | dev loss 0.0839 | dev PSNR 22.905 dB SSIM 0.7087 failed 2 | 259s (PSNR 24s) | 0.30 h *\n"}
+,{"stream_name":"stdout","time":1338.1819483,"data":"[004/150] train loss 0.0842 | dev loss 0.0827 | dev PSNR 22.899 dB SSIM 0.7100 failed 3 | 259s (PSNR 24s) | 0.37 h\n"}
+,{"stream_name":"stdout","time":1597.545106504,"data":"[005/150] train loss 0.0820 | dev loss 0.0817 | dev PSNR 23.064 dB SSIM 0.7117 failed 2 | 259s (PSNR 24s) | 0.44 h *\n"}
+,{"stream_name":"stdout","time":1856.765177537,"data":"[006/150] train loss 0.0800 | dev loss 0.0825 | dev PSNR 23.002 dB SSIM 0.7116 failed 2 | 259s (PSNR 24s) | 0.52 h\n"}
+,{"stream_name":"stdout","time":2115.800320828,"data":"[007/150] train loss 0.0784 | dev loss 0.0822 | dev PSNR 23.026 dB SSIM 0.7133 failed 2 | 259s (PSNR 24s) | 0.59 h\n"}
+,{"stream_name":"stdout","time":2375.025586685,"data":"[008/150] train loss 0.0764 | dev loss 0.0834 | dev PSNR 22.709 dB SSIM 0.7068 failed 2 | 259s (PSNR 24s) | 0.66 h\n"}
+,{"stream_name":"stdout","time":2634.128670511,"data":"[009/150] train loss 0.0747 | dev loss 0.0821 | dev PSNR 23.081 dB SSIM 0.7126 failed 2 | 259s (PSNR 24s) | 0.73 h *\n"}
+,{"stream_name":"stdout","time":2893.392957222,"data":"[010/150] train loss 0.0730 | dev loss 0.0817 | dev PSNR 23.187 dB SSIM 0.7152 failed 2 | 259s (PSNR 24s) | 0.80 h *\n"}
+,{"stream_name":"stdout","time":3152.457226766,"data":"[011/150] train loss 0.0714 | dev loss 0.0833 | dev PSNR 22.839 dB SSIM 0.7081 failed 4 | 259s (PSNR 24s) | 0.88 h\n"}
+,{"stream_name":"stdout","time":3411.540093026,"data":"[012/150] train loss 0.0700 | dev loss 0.0830 | dev PSNR 23.110 dB SSIM 0.7146 failed 2 | 259s (PSNR 24s) | 0.95 h\n"}
+,{"stream_name":"stdout","time":3670.536247598,"data":"[013/150] train loss 0.0684 | dev loss 0.0839 | dev PSNR 23.060 dB SSIM 0.7126 failed 1 | 259s (PSNR 24s) | 1.02 h\n"}
+,{"stream_name":"stdout","time":3929.523799225,"data":"[014/150] train loss 0.0672 | dev loss 0.0837 | dev PSNR 23.024 dB SSIM 0.7123 failed 1 | 259s (PSNR 24s) | 1.09 h\n"}
+,{"stream_name":"stdout","time":4188.597161399,"data":"[015/150] train loss 0.0659 | dev loss 0.0843 | dev PSNR 23.178 dB SSIM 0.7149 failed 1 | 259s (PSNR 24s) | 1.16 h\n"}
+,{"stream_name":"stdout","time":4447.693128881,"data":"[016/150] train loss 0.0645 | dev loss 0.0838 | dev PSNR 23.100 dB SSIM 0.7136 failed 2 | 259s (PSNR 24s) | 1.24 h\n"}
+,{"stream_name":"stdout","time":4706.867175931,"data":"[017/150] train loss 0.0636 | dev loss 0.0855 | dev PSNR 22.936 dB SSIM 0.7105 failed 3 | 259s (PSNR 24s) | 1.31 h\n"}
+,{"stream_name":"stdout","time":4965.962299476,"data":"[018/150] train loss 0.0625 | dev loss 0.0858 | dev PSNR 22.913 dB SSIM 0.7106 failed 2 | 259s (PSNR 24s) | 1.38 h\n"}
+,{"stream_name":"stdout","time":5224.807602704,"data":"[019/150] train loss 0.0614 | dev loss 0.0855 | dev PSNR 23.063 dB SSIM 0.7129 failed 1 | 259s (PSNR 24s) | 1.45 h\n"}
+,{"stream_name":"stdout","time":5483.775401098,"data":"[020/150] train loss 0.0598 | dev loss 0.0861 | dev PSNR 23.127 dB SSIM 0.7130 failed 3 | 259s (PSNR 24s) | 1.52 h\n"}
+,{"stream_name":"stdout","time":5742.707622233,"data":"[021/150] train loss 0.0590 | dev loss 0.0868 | dev PSNR 23.061 dB SSIM 0.7130 failed 3 | 259s (PSNR 24s) | 1.59 h\n"}
+,{"stream_name":"stdout","time":6001.468416254,"data":"[022/150] train loss 0.0576 | dev loss 0.0878 | dev PSNR 23.097 dB SSIM 0.7130 failed 2 | 259s (PSNR 24s) | 1.67 h\n"}
+,{"stream_name":"stdout","time":6260.556197139,"data":"[023/150] train loss 0.0560 | dev loss 0.0887 | dev PSNR 23.010 dB SSIM 0.7114 failed 2 | 259s (PSNR 24s) | 1.74 h\n"}
+,{"stream_name":"stdout","time":6519.59071733,"data":"[024/150] train loss 0.0548 | dev loss 0.0885 | dev PSNR 23.088 dB SSIM 0.7129 failed 2 | 259s (PSNR 24s) | 1.81 h\n"}
+,{"stream_name":"stdout","time":6778.705820575,"data":"[025/150] train loss 0.0533 | dev loss 0.0900 | dev PSNR 22.933 dB SSIM 0.7110 failed 2 | 259s (PSNR 24s) | 1.88 h\n"}
+,{"stream_name":"stdout","time":7037.700310829,"data":"[026/150] train loss 0.0516 | dev loss 0.0898 | dev PSNR 23.149 dB SSIM 0.7145 failed 1 | 259s (PSNR 24s) | 1.95 h\n"}
+,{"stream_name":"stdout","time":7296.469395473,"data":"[027/150] train loss 0.0500 | dev loss 0.0918 | dev PSNR 22.953 dB SSIM 0.7104 failed 2 | 259s (PSNR 24s) | 2.03 h\n"}
+,{"stream_name":"stdout","time":7555.232457955,"data":"[028/150] train loss 0.0487 | dev loss 0.0910 | dev PSNR 22.892 dB SSIM 0.7101 failed 3 | 259s (PSNR 24s) | 2.10 h\n"}
+,{"stream_name":"stdout","time":7814.040599544,"data":"[029/150] train loss 0.0469 | dev loss 0.0930 | dev PSNR 22.929 dB SSIM 0.7121 failed 2 | 259s (PSNR 24s) | 2.17 h\n"}
+,{"stream_name":"stdout","time":8073.111909284,"data":"[030/150] train loss 0.0451 | dev loss 0.0924 | dev PSNR 22.990 dB SSIM 0.7134 failed 3 | 259s (PSNR 24s) | 2.24 h\n"}
+,{"stream_name":"stdout","time":8331.882540098,"data":"[031/150] train loss 0.0441 | dev loss 0.0928 | dev PSNR 22.937 dB SSIM 0.7105 failed 3 | 259s (PSNR 24s) | 2.31 h\n"}
+,{"stream_name":"stdout","time":8590.66938355,"data":"[032/150] train loss 0.0429 | dev loss 0.0935 | dev PSNR 23.041 dB SSIM 0.7121 failed 4 | 259s (PSNR 24s) | 2.39 h\n"}
+,{"stream_name":"stdout","time":8849.312674964,"data":"[033/150] train loss 0.0413 | dev loss 0.0936 | dev PSNR 22.906 dB SSIM 0.7098 failed 2 | 259s (PSNR 24s) | 2.46 h\n"}
+,{"stream_name":"stdout","time":9108.200789951,"data":"[034/150] train loss 0.0400 | dev loss 0.0940 | dev PSNR 22.998 dB SSIM 0.7133 failed 2 | 259s (PSNR 24s) | 2.53 h\n"}
+,{"stream_name":"stdout","time":9367.096064227,"data":"[035/150] train loss 0.0392 | dev loss 0.0943 | dev PSNR 22.950 dB SSIM 0.7112 failed 4 | 259s (PSNR 24s) | 2.60 h\n"}
+,{"stream_name":"stdout","time":9625.83719579,"data":"[036/150] train loss 0.0378 | dev loss 0.0956 | dev PSNR 23.076 dB SSIM 0.7144 failed 3 | 259s (PSNR 24s) | 2.67 h\n"}
+,{"stream_name":"stdout","time":9884.509591147,"data":"[037/150] train loss 0.0368 | dev loss 0.0967 | dev PSNR 22.880 dB SSIM 0.7111 failed 3 | 259s (PSNR 24s) | 2.75 h\n"}
+,{"stream_name":"stdout","time":10143.25436285,"data":"[038/150] train loss 0.0359 | dev loss 0.0949 | dev PSNR 22.745 dB SSIM 0.7070 failed 2 | 259s (PSNR 24s) | 2.82 h\n"}
+,{"stream_name":"stdout","time":10401.881108525,"data":"[039/150] train loss 0.0350 | dev loss 0.0959 | dev PSNR 22.912 dB SSIM 0.7114 failed 2 | 259s (PSNR 24s) | 2.89 h\n"}
+,{"stream_name":"stdout","time":10660.71424515,"data":"[040/150] train loss 0.0345 | dev loss 0.0962 | dev PSNR 22.881 dB SSIM 0.7087 failed 2 | 259s (PSNR 24s) | 2.96 h\n"}
+,{"stream_name":"stdout","time":10660.714438689,"data":"    early stop at epoch 40 (30 epochs without a better Dev PSNR)\n"}
+,{"stream_name":"stdout","time":10660.714567077,"data":"best epoch 10, Dev PSNR 23.187 dB | training ended at 2.96 h\n"}
+,{"stream_name":"stdout","time":10890.377068958,"data":"test PSNR / SSIM of 4480 images in 225 s\n"}
+,{"stream_name":"stdout","time":10890.531035967,"data":"TEST {'loss': 0.08181260526180267, 'psnr_mean': 23.59710013251553, 'psnr_median': 22.36230282944365, 'ssim_mean': 0.728197202306343, 'ssim_median': 0.7442033807250743, 'failed': 1, 'mae_k1': 0.008461187262833951, 'mae_k2': 0.01703166496621904, 'mae_k3': 0.004752371384222036, 'mae_k4': 0.0006788506303139112, 'mae_f': 10.08575406074524}\n"}
+,{"stream_name":"stdout","time":10895.04748232,"data":"done at 3.03 h | files: ['best.pt', 'dev_predictions', 'history.csv', 'image_metrics_test.csv', 'last.pt', 'metrics.json', 'predictions_test.csv', 'training_curves.png']\n"}
+,{"stream_name":"stderr","time":10903.223298177,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":10903.223329583,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":10903.468683648,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":10903.468709368,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":10904.244042998,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":10905.45294479,"data":"[NbConvertApp] Writing 568418 bytes to __results__.html\n"}
+]

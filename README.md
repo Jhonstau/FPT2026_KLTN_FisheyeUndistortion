@@ -1,4 +1,21 @@
-# Learning Fisheye Lens Parameters for Image Undistortion in a Driver Warning Pipeline
+# Real-time Vision-Based Lane Detection, Object Detection, and Collision Warning System using Fisheye Camera for Driver Assistance
+
+FPT University capstone project, group GFA26AI05, project code FA26AI70.
+
+| | |
+|---|---|
+| Team | Nguyen Ke Thinh, Dang Nguyen Minh Duy, Nguyen Ngoc Bao Phuc |
+| Supervisors | Nguyen Xuan Huy, Nguyen Quoc Trung |
+
+This project provides a pipeline to un-distort video in real time from a fisheye camera into flat images, and then
+pass the un-distorted images to detection models that are trained solely on flat images. Around the un-distortion
+model it builds a simple driver-assistance pipeline: an object detection model, a lane detection model and a
+rule-based module that gives collision and lane-departure warnings. The pipeline receives the un-distorted frames and
+returns them alongside its own predictions.
+
+Instead of adapting the models to the camera, the project adapts the camera's images to the models: a lightweight
+network estimates the lens parameters directly from the images, so fisheye frames can be un-distorted without
+retraining the detectors and without manual calibration.
 
 ## Models
 
@@ -21,36 +38,39 @@
 | `src/lane_detection/` | BezierLaneNet (`model/bezierlanenet.py`), lane data preparation (`data/`), training notebook (`train/`) |
 | `src/object_detection/` | detection dataset building (`data/`, including the image list `dataset_YOLO26n_run2.csv`), YOLO26n training (`train/`) |
 | `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`), camera delay test (`measure_camera_delay.py`), speed benchmark (`benchmark_speed.py`), one video per lens model (`run_lens_models.py`) |
-| `models/<model>/` | checkpoint `<model>.pt` (also on the GitHub release; `SingleNet.pt` only there) and result files: `metrics_<model>.json`, `history_<model>.csv`, `train_<model>.log`, figures |
+| `models/<model>/` | lens models: checkpoints `<model>_seed1.pt`, `_seed2.pt`, `_seed3.pt` (SingleNet's are on Google Drive, see section 1) and per seed `metrics_`, `history_`, `train_` (Kaggle log), `predictions_`, `image_metrics_` and `training_curves_<model>_seed<seed>`; detectors: `<model>.pt` and result files |
 | `configs/` | training configuration of every model (`train_<model>.json` / `.yaml`), label statistics of the dataset (`label_stats.json`) |
 | `tests/` | unit, API and model tests (`pytest`), load test (`tests/load/`) |
 | `docker/`, `docker-compose.yml`, `docker-compose.gpu.yml` | dashboard image, Prometheus and Grafana configuration |
 | `docs/` | architecture figures, evidence (test and load-test reports, screenshots) |
-| `scripts/` | download and upload of the checkpoints (GitHub release) |
+| `figures/` | notebook that draws the report's result figures (`metric_figures.ipynb`), the figures (`images/`) and the result files behind them (`results/`) |
+| `scripts/` | checkpoint download (`download_models.py`) |
 
 ## 1. Get the checkpoints
 
-The checkpoints are attached to the GitHub release `models-v2`:
-https://github.com/Jhonstau/FPT2026_KLTN_FisheyeUndistortion/releases/tag/models-v2
+Every lens model was trained with seeds 1, 2 and 3, so it has three checkpoints, `models/<name>/<name>_seed<seed>.pt`.
+The dashboard, the pipeline and the tools use seed 1 (`DEFAULT_SEED` in `src/undistortion/lens_estimator.py`);
+`evaluate.py` scores all three. All checkpoints are in git except SingleNet's: at 240 MB each they are over GitHub's
+100 MB file limit, so they are on Google Drive, with their result files:
+https://drive.google.com/drive/folders/1OGvYD3lUD6IsKXm0P0TufgKms67xhIz8
 
 ```bash
-python scripts/download_models.py        # -> models/OurModel/OurModel.pt, models/SingleNet/SingleNet.pt, ...
+python scripts/download_models.py                       # every missing checkpoint
+python scripts/download_models.py --models SingleNet    # only the three SingleNet checkpoints
 ```
 
-All of them except `SingleNet.pt` are also in git. `SingleNet.pt` (240 MB) is over GitHub's 100 MB file limit,
-so it is only on the release; without it the dashboard simply leaves SingleNet out of the lens model menu.
+The script needs only the Python standard library and checks every file against its SHA-256 hash. The SingleNet
+checkpoints can also be downloaded by hand from the Drive folder into `models/SingleNet/`. Without them the
+dashboard simply leaves SingleNet out of the lens model menu.
 
-The script needs only the Python standard library and checks every file against its SHA-256 hash. The files can
-also be downloaded by hand from the release page and put in `models/<name>/<name>.pt`.
-
-| Model | File |
+| Model | Files |
 |---|---|
-| Our Model (lens, used by the pipeline) | `models/OurModel/OurModel.pt` |
-| TinyCNN (lens, baseline) | `models/TinyCNN/TinyCNN.pt` |
-| SingleNet (lens, baseline) | `models/SingleNet/SingleNet.pt` |
-| Ablation: No Attention (lens) | `models/OurModel_NoAttention/OurModel_NoAttention.pt` |
-| Ablation: Baseline Loss (lens) | `models/OurModel_BaselineLoss/OurModel_BaselineLoss.pt` |
-| Ablation: No Attention + Baseline Loss (lens) | `models/OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss.pt` |
+| Our Model (lens, used by the pipeline) | `models/OurModel/OurModel_seed{1,2,3}.pt` |
+| TinyCNN (lens, baseline) | `models/TinyCNN/TinyCNN_seed{1,2,3}.pt` |
+| SingleNet (lens, baseline) | `models/SingleNet/SingleNet_seed{1,2,3}.pt` (Google Drive) |
+| Ablation: No Attention (lens) | `models/OurModel_NoAttention/OurModel_NoAttention_seed{1,2,3}.pt` |
+| Ablation: Baseline Loss (lens) | `models/OurModel_BaselineLoss/OurModel_BaselineLoss_seed{1,2,3}.pt` |
+| Ablation: No Attention + Baseline Loss (lens) | `models/OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss_seed{1,2,3}.pt` |
 | BezierLaneNet ResNet-18 (lanes) | `models/BezierLaneNet/BezierLaneNet.pt` |
 | YOLO26n (road users) | `models/YOLO26n_run2/YOLO26n_run2.pt` |
 
@@ -132,14 +152,31 @@ Last run: `docs/evidence/test-report.txt`. Load test: `docs/evidence/load_test.m
 
 ## 5. Reproducing the results
 
-### Dataset
+### Datasets
 
-The processed synthetic fisheye dataset (70,000 images, 640 x 640, train 60,946 / dev 4,574 / test 4,480, with
-`labels.csv` per split and `norm_stats.json`) is the public output of the Kaggle notebook
-https://www.kaggle.com/code/dangnguyenminhduy/fisheye-v3-dataset-d. Download it with
-`kaggle kernels output dangnguyenminhduy/fisheye-v3-dataset-d -p <dataset>`.
+All of them are on Kaggle. The two image lists (lanes and road users) are CSV files that point into the public
+image datasets; attach the CSV and its image datasets to the Kaggle notebook as inputs.
 
-It was generated from public sources: BDD100K, IDD and Mapillary Vistas (flat road images), Poly Haven and OpenPano
+| Model | Data | Link |
+|---|---|---|
+| Lens models | synthetic fisheye dataset (70,000 images, 640 x 640, train 60,946 / dev 4,574 / test 4,480, with `labels.csv` per split and `norm_stats.json`); notebook output | https://www.kaggle.com/code/dangnguyenminhduy/fisheye-v3-dataset-d |
+| Lens models | panoramas the fisheye images are rendered from (only needed to rebuild the dataset) | https://www.kaggle.com/datasets/dangnguyenminhduy/fisheye-v3-panoramas-v2 |
+| BezierLaneNet | lane image list and labels, `cleaned_laneDataset.csv` (TuSimple, CULane, CurveLanes) | https://www.kaggle.com/datasets/dangnguyenminhduy/bezier-baseline-csv |
+| BezierLaneNet | TuSimple images | https://www.kaggle.com/datasets/manideep1108/tusimple |
+| BezierLaneNet | CULane images | https://www.kaggle.com/datasets/manideep1108/culane |
+| BezierLaneNet | CurveLanes images | https://www.kaggle.com/datasets/bnyadmohammed/curvelanes |
+| YOLO26n | road-user image list and boxes, `dataset_ObjDetect.csv` (61,225 images; the same file is in git as `src/object_detection/data/dataset_YOLO26n_run2.csv`) | https://www.kaggle.com/datasets/dangnguyenminhduy/yolo26n-run2-code |
+| YOLO26n | BDD100K images | https://www.kaggle.com/datasets/awsaf49/bdd100k-dataset |
+| YOLO26n | IDD images | https://www.kaggle.com/datasets/redzapdos123/indian-driving-dataset-detections-yolov11 |
+| YOLO26n | Mapillary Vistas images | https://www.kaggle.com/datasets/kaggleprollc/mapillary-vistas-image-data-collection |
+
+The fisheye dataset is a notebook output: download it with
+`kaggle kernels output dangnguyenminhduy/fisheye-v3-dataset-d -p <dataset>`. The others download with
+`kaggle datasets download <owner>/<name> -p <folder> --unzip`. The lane notebooks run in order: the three
+`src/lane_detection/data/prep_*.ipynb` (one per lane dataset, each with `bezier-baseline-csv` and its image dataset
+attached), then `src/lane_detection/train/train_BezierLaneNet.ipynb` with the three prep notebooks' outputs attached.
+
+The fisheye dataset was generated from public sources: BDD100K, IDD and Mapillary Vistas (flat road images), Poly Haven and OpenPano
 panoramas (CC0). To rebuild it:
 
 | Step | Script (`src/undistortion/data/`) |
@@ -150,14 +187,17 @@ panoramas (CC0). To rebuild it:
 
 ### Training
 
-All models were trained on Kaggle (NVIDIA Tesla T4; SingleNet on a Tesla P100), seed 42. The configuration of every run is in
-`configs/train_<model>`; the code reads the dataset from `/kaggle/input`.
+All models were trained on Kaggle (NVIDIA Tesla T4). The six lens models were each trained with seeds 1, 2 and 3:
+the training scripts read the seed from the `FISH_SEED` environment variable (default 1), and nothing else differs
+between the seeds. Every lens model keeps the epoch with the best mean Dev PSNR, and early stopping counts epochs
+without a better Dev PSNR. The configuration of every run is in `configs/train_<model>`; the code reads the dataset
+from `/kaggle/input`.
 
 | Model | Code | Configuration |
 |---|---|---|
 | Our Model | `src/undistortion/train/train_OurModel.py` | `configs/train_OurModel.json` |
-| TinyCNN | `src/undistortion/train/train_TinyCNN.ipynb` | `configs/train_TinyCNN.json` |
-| SingleNet | `src/undistortion/train/train_SingleNet.ipynb` | `configs/train_SingleNet.json` |
+| TinyCNN | `src/undistortion/train/train_TinyCNN.py` | `configs/train_TinyCNN.json` |
+| SingleNet | `src/undistortion/train/train_SingleNet.py` | `configs/train_SingleNet.json` |
 | Ablation: No Attention | `src/undistortion/train/train_OurModel_NoAttention.py` | `configs/train_OurModel_NoAttention.json` |
 | Ablation: Baseline Loss | `src/undistortion/train/train_OurModel_BaselineLoss.py` | `configs/train_OurModel_BaselineLoss.json` |
 | Ablation: No Attention + Baseline Loss | `src/undistortion/train/train_OurModel_NoAttention_BaselineLoss.py` | `configs/train_OurModel_NoAttention_BaselineLoss.json` |
@@ -170,8 +210,10 @@ All models were trained on Kaggle (NVIDIA Tesla T4; SingleNet on a Tesla P100), 
 python src/undistortion/evaluate.py --data <dataset>/test
 ```
 
-Predicts every test image with the six lens checkpoints and writes `outputs/evaluation/summary.csv` (parameters, mean
-PSNR and SSIM, parameter MAE) and one CSV per model.
+Predicts every test image with the six lens models, each with seeds 1, 2 and 3, and writes
+`outputs/evaluation/summary.csv` (one row per model and seed: parameters, mean PSNR and SSIM, parameter MAE),
+`outputs/evaluation/summary_mean.csv` (the mean of the three seeds per model) and one CSV per model and seed.
+`--seeds 1` scores one seed only.
 
 The training logs and per-epoch histories behind the report's figures are in `models/<model>/`.
 
@@ -180,14 +222,14 @@ The training logs and per-epoch histories behind the report's figures are in `mo
 | Tool | What it does | Command | Output |
 |---|---|---|---|
 | Camera delay test | times the delay from the live camera to the laptop with screen flashes; open the camera in the dashboard and point it at the screen first | `python src/pipeline/measure_camera_delay.py` | median delay in ms, stored in the dashboard per camera (first part of the delay bar, also in Grafana) |
-| Lens evaluation | parameter MAE, PSNR and SSIM of the lens models on the test split (see section 5) | `python src/undistortion/evaluate.py --data <dataset>/test [--models OurModel] [--limit 500]` | `outputs/evaluation/summary.csv`, `outputs/evaluation/<name>_test.csv` |
+| Lens evaluation | parameter MAE, PSNR and SSIM of the lens models on the test split, per seed and as the mean of the seeds (see section 5) | `python src/undistortion/evaluate.py --data <dataset>/test [--models OurModel] [--seeds 1] [--limit 500]` | `outputs/evaluation/summary.csv`, `summary_mean.csv`, `<name>_seed<seed>_test.csv` |
 | Real-camera lens check | calibrates a real fisheye camera with a checkerboard, then scores each lens model against it; three steps: `capture` (live preview, saves board views; `--screen` shows the board on this screen), `calibrate`, `compare` | `python src/undistortion/real_camera_calibration.py capture --url <stream URL>`, then `calibrate --session <folder>`, then `compare --session <folder>` | `outputs/real_camera/<session>/`: `calibration.json`, `compare.csv` (pose-only reprojection error, line straightness per model), `figures/` |
 | Speed benchmark | parameters, latency (mean and standard deviation, batch 1) and memory of the lens models, undistortion remap, both detectors and one full frame, on CPU and GPU (FP32, FP16) | `python src/pipeline/benchmark_speed.py [--parts lens,remap,detectors,frame] [--devices cpu,cuda] [--runs 100] [--onnx]` | table on screen, `outputs/benchmark/speed.csv` |
 | One video per lens model | runs the full pipeline once per lens model on the same clip | `python src/pipeline/run_lens_models.py [--video <video>] [--start 60 --duration 120] [--models OurModel,TinyCNN]` | `outputs/lens_models/<video>_<model>.mp4` and `_camera.json` |
 | Warning demo | runs the warning module on a simulated road, no models needed | `python demo_synthetic.py drift` or `lane_change`, from `src/pipeline/warning/` | `risk_<scenario>.mp4`, `risk_<scenario>.jsonl` |
 | Load test | Locust load test of the dashboard API at several user counts; the dashboard must be running | `python tests/load/run_load_test.py --users 10,50,100,200 --time 60s` | `outputs/loadtest/summary.md` |
 | System figures | deployment architecture and session sequence diagrams | `python docs/architecture/system_figures.py` | `docs/architecture/figures/*.png` |
-| Checkpoints | download from or upload to the GitHub release (upload needs `gh auth login`) | `python scripts/download_models.py`, `python scripts/upload_models.py [--tag models-v3]` | `models/<name>/<name>.pt`; upload prints the SHA-256 lines for `download_models.py` |
+| Checkpoints | downloads missing checkpoints (from GitHub; SingleNet's from Google Drive) and checks their SHA-256 hashes | `python scripts/download_models.py [--models SingleNet] [--force]` | `models/<name>/<name>_seed<seed>.pt`, `models/<name>/<name>.pt` |
 
 ## Data and licence notes
 

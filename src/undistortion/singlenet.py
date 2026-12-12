@@ -1,6 +1,6 @@
 """SingleNet lens baseline (Bogdan et al., CVMP 2018), classification outputs: the report's SingleNet baseline.
 
-Checkpoint: models/SingleNet/SingleNet.pt (training code src/undistortion/train/train_SingleNet.ipynb).
+Checkpoints: models/SingleNet/SingleNet_seed<seed>.pt, seeds 1, 2, 3 (training code src/undistortion/train/train_SingleNet.py).
 Following the authors' Keras code: Inception-V3 (ImageNet) at 299 x 299, 8 x 8 x 2048 feature map flattened
 (131072 values, no pooling), one linear head per parameter, 61 bins for each of k1-k4 and 46 bins for f, evenly
 spaced between the training-set minimum and maximum; the prediction is the value of the most likely bin.
@@ -10,7 +10,7 @@ every label of the dataset. A regression head (one sigmoid output per parameter)
 Input: 299 x 299 RGB, plain resize (bilinear), mean = std = 0.5.
 
     from undistortion.singlenet import load_singlenet, predict
-    model = load_singlenet("models/SingleNet/SingleNet.pt")
+    model = load_singlenet("models/SingleNet/SingleNet_seed1.pt")
     params = predict(model, "image.jpg")    # {"k1": ..., "fx": ..., "cx": ...}
 """
 import numpy as np

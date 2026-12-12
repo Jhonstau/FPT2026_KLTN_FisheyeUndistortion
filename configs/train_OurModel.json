@@ -1,5 +1,5 @@
 {
-  "run_name": "MobileViTv2-0.75 attention pooling run_1",
+  "run_name": "Our Model",
   "model_name": "mobilevitv2_075",
   "img_size": 256,
   "batch": 64,
@@ -9,8 +9,13 @@
   "wd": 0.05,
   "warmup_epochs": 3,
   "patience": 30,
-  "seed": 42,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
   "data_subdir": "D",
-  "train_stop_h": 11.25,
-  "hard_stop_h": 11.5
+  "train_stop_h": 10.75,
+  "hard_stop_h": 11.5,
+  "selected_on": "mean Dev PSNR (best epoch and early stopping)"
 }

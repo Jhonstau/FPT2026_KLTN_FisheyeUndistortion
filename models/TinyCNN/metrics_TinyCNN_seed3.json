@@ -1,0 +1,55 @@
+{
+  "run_name": "TinyCNN seed 3",
+  "model": "tinycnn_paper",
+  "params": 216965,
+  "img_size": 224,
+  "best_epoch": 12,
+  "epochs_run": 15,
+  "stop_reason": "all epochs",
+  "selected_on": "dev PSNR (mean)",
+  "best_dev_psnr": 21.90673178642678,
+  "test": {
+    "loss": 0.3984837234020233,
+    "psnr_mean": 22.177841945297033,
+    "psnr_median": 21.038064056682458,
+    "ssim_mean": 0.7052340339678266,
+    "ssim_median": 0.7201666152339089,
+    "failed": 2,
+    "mae_k1": 0.008446826946826644,
+    "mae_k2": 0.021163960496336946,
+    "mae_k3": 0.00495271325739647,
+    "mae_k4": 0.0006910187692975387,
+    "mae_f": 13.673025001798358
+  },
+  "latency": {
+    "t4_fp32_ms": 1.2319386005401611,
+    "t4_fp16_ms": 1.5500080585479736
+  },
+  "scorer_check_max_diff": [
+    0.00030173435815328276,
+    3.323557808676547e-05
+  ],
+  "gpu": "Tesla T4",
+  "train_hours": 1.4000405277808508,
+  "total_hours": 1.463830512298478,
+  "smoke": false,
+  "config": {
+    "run_name": "TinyCNN seed 3",
+    "variant": "tinycnn_paper_v3D",
+    "model_name": "tinycnn_paper",
+    "img_size": 224,
+    "batch": 96,
+    "epochs": 15,
+    "lr": 0.001,
+    "wd": 0.0001,
+    "warmup_epochs": 0,
+    "patience": 15,
+    "num_workers": 2,
+    "seed": 3,
+    "grad_clip": 1.0,
+    "loss": "huber",
+    "lr_head": null,
+    "data_subdir": "D",
+    "time_budget_h": 10.75
+  }
+}

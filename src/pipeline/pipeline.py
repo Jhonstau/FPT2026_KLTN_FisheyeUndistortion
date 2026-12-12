@@ -34,7 +34,7 @@ from utils.curve_utils import BezierSampler
 from utils.lane_pruning import Lane_Pruning
 
 # Lane model: BezierLaneNet ResNet-18 (test F1 0.845 at threshold 0.8).
-# Checkpoints: models/<name>/<name>.pt (see README, "Checkpoints"). Lane model code: src/lane_detection/model.
+# Checkpoints: models/<name>/<name>.pt, lens models models/<name>/<name>_seed<seed>.pt (see README, section 1). Lane model code: src/lane_detection/model.
 MODELS_DIR = PROJECT_ROOT / "models"
 LANE_MODEL_DIR = SRC / "lane_detection" / "model"
 DEFAULT_LANE_CKPT = MODELS_DIR / "BezierLaneNet" / "BezierLaneNet.pt"

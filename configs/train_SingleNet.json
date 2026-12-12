@@ -1,5 +1,5 @@
 {
-  "run_name": "SingleNet run_2 (classification)",
+  "run_name": "SingleNet",
   "variant": "deepcalib_singlenet_cls_v3D",
   "model_name": "inception_v3.tv_in1k",
   "img_size": 299,
@@ -10,9 +10,14 @@
   "warmup_epochs": 2,
   "patience": 6,
   "num_workers": 2,
-  "seed": 42,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
   "loss": "ce",
   "lr_head": null,
   "data_subdir": "D",
-  "time_budget_h": 11.0
+  "time_budget_h": 10.75,
+  "selected_on": "mean Dev PSNR (best epoch and early stopping)"
 }

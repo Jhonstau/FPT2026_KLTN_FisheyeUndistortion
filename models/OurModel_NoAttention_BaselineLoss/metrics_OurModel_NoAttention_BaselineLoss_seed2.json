@@ -1,0 +1,55 @@
+{
+  "run_name": "No Attention + Baseline Loss seed 2",
+  "model": "mobilevitv2_075",
+  "params": 2300653,
+  "gmac": 0.89860224,
+  "img_size": 256,
+  "best_epoch": 18,
+  "epochs_run": 48,
+  "stop_reason": "early stop at epoch 48 (30 epochs without a better Dev PSNR)",
+  "selected_on": "dev PSNR (mean)",
+  "best_dev_psnr": 23.171447807379668,
+  "test": {
+    "loss": 0.3758363425731659,
+    "psnr_mean": 23.427995014283233,
+    "psnr_median": 22.224340998229053,
+    "ssim_mean": 0.7259944374033908,
+    "ssim_median": 0.7440834262231968,
+    "failed": 1,
+    "mae_k1": 0.008554867394812708,
+    "mae_k2": 0.018119761020003518,
+    "mae_k3": 0.00508733267842274,
+    "mae_k4": 0.0006864096843330796,
+    "mae_f": 10.260401259149823
+  },
+  "latency": {
+    "t4_fp32_ms": 6.960667371749878,
+    "t4_fp16_ms": 9.41294550895691
+  },
+  "scorer_check_max_diff": [
+    0.00030173435815328276,
+    3.323557808676547e-05
+  ],
+  "gpu": "Tesla T4",
+  "train_hours": 3.485368699895011,
+  "total_hours": 3.5516068764527637,
+  "smoke": false,
+  "config": {
+    "run_name": "No Attention + Baseline Loss seed 2",
+    "no_attention": true,
+    "param_loss": true,
+    "model_name": "mobilevitv2_075",
+    "img_size": 256,
+    "batch": 64,
+    "epochs": 150,
+    "lr": 0.0003,
+    "lr_head": 0.001,
+    "wd": 0.05,
+    "warmup_epochs": 3,
+    "patience": 30,
+    "seed": 2,
+    "data_subdir": "D",
+    "train_stop_h": 10.75,
+    "hard_stop_h": 11.5
+  }
+}

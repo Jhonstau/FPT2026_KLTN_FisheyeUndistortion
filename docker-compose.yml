@@ -24,7 +24,7 @@ services:
     environment:
       DASHBOARD_SAMPLE_VIDEO: /app/media/sample.mp4
     volumes:
-      # checkpoints (models/<name>/<name>.pt), read-only, from the repository folder
+      # checkpoints (models/<name>/<name>.pt; lens models <name>_seed<seed>.pt), read-only, from the repository folder
       - ./models:/app/models:ro
       - ./media:/app/media:ro
       # saved frames, feedback, uploads and recordings survive restarts

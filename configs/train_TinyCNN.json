@@ -1,5 +1,5 @@
 {
-  "run_name": "TinyCNN paper run_1 seed 42",
+  "run_name": "TinyCNN",
   "variant": "tinycnn_paper_v3D",
   "model_name": "tinycnn_paper",
   "img_size": 224,
@@ -10,10 +10,15 @@
   "warmup_epochs": 0,
   "patience": 15,
   "num_workers": 2,
-  "seed": 42,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
   "grad_clip": 1.0,
   "loss": "huber",
   "lr_head": null,
   "data_subdir": "D",
-  "time_budget_h": 11.0
+  "time_budget_h": 10.75,
+  "selected_on": "mean Dev PSNR (best epoch and early stopping)"
 }

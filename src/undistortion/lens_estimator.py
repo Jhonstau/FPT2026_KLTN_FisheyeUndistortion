@@ -1,16 +1,17 @@
 """
 Lens estimation: predicts the Kannala-Brandt parameters [k1, k2, k3, k4, fx, fy, cx, cy] of a fisheye camera
-from its frames, with one of the lens models of the report (checkpoints in models/<name>/<name>.pt):
+from its frames, with one of the lens models of the report. Every model was trained with seeds 1, 2 and 3
+(checkpoints models/<name>/<name>_seed<seed>.pt); seed 1 is used unless another seed is given:
 
   "OurModel"   Our Model: MobileViTv2-0.75 (timm, ImageNet-1k) with coordinate channels, a 1 x 1 convolution and
                attention pooling with 2 queries, one MLP for f and one for k1..k4 (our_model.py); 4.00M parameters,
-               256 x 256 input, trained with 3 seeds (42 / 1 / 2): this checkpoint is seed 42
+               256 x 256 input
   "TinyCNN"    baseline: TinyCNN (arXiv:2609.20290) with a regression head, trained from scratch (tinycnn.py);
-               0.22M parameters, 224 x 224 input, seed 42 of 3 seeds
+               0.22M parameters, 224 x 224 input
   "SingleNet"  baseline: SingleNet with classification outputs (singlenet.py); Inception-V3 backbone,
                59.8M parameters, 299 x 299 input
 
-and the three ablation runs of Our Model (seed 42, everything else unchanged):
+and the three ablation runs of Our Model (everything else unchanged):
 
   "OurModel_NoAttention"               backbone self-attention removed and attention pooling replaced by the
                                        mean of the tokens; 2.30M parameters
@@ -45,6 +46,8 @@ DEFAULT_MODEL = "OurModel"
 ABLATION_MODELS = {"OurModel_NoAttention": "ablation", "OurModel_BaselineLoss": "ablation",
                    "OurModel_NoAttention_BaselineLoss": "ablation"}
 ALL_MODELS = {**MODELS, **ABLATION_MODELS}
+SEEDS = (1, 2, 3)
+DEFAULT_SEED = 1
 # names shown in the dashboard and in tables
 LABELS = {"OurModel": "Our Model", "TinyCNN": "TinyCNN", "SingleNet": "SingleNet",
           "OurModel_NoAttention": "Ablation: No Attention",
@@ -53,17 +56,18 @@ LABELS = {"OurModel": "Our Model", "TinyCNN": "TinyCNN", "SingleNet": "SingleNet
 OUR_MODELS = ("OurModel", *ABLATION_MODELS)          # same class (our_model.py), same input
 
 
-def checkpoint_path(name: str) -> Path:
-    return MODEL_DIR / name / f"{name}.pt"
+def checkpoint_path(name: str, seed: int = DEFAULT_SEED) -> Path:
+    return MODEL_DIR / name / f"{name}_seed{seed}.pt"
 
 
 class LensEstimator:
-    def __init__(self, name: str = DEFAULT_MODEL, device=None, checkpoint: Path | None = None):
+    def __init__(self, name: str = DEFAULT_MODEL, device=None, checkpoint: Path | None = None, seed: int = DEFAULT_SEED):
         if name not in ALL_MODELS:
             raise ValueError(f"unknown lens model {name!r}, expected one of {list(ALL_MODELS)}")
         self.name = name
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        path = checkpoint or checkpoint_path(name)
+        self.seed = seed
+        path = checkpoint or checkpoint_path(name, seed)
         if name == "SingleNet":
             from undistortion import singlenet
             self._singlenet = singlenet
