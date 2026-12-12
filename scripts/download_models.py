@@ -47,9 +47,29 @@ SHA256 = {
 }
 # checkpoint file -> Google Drive file id (https://drive.google.com/file/d/<id>/view), folder https://drive.google.com/drive/folders/1bh1npwCEVm3nqzBOEs6_PecMAK89iLdU
 DRIVE_ID = {
-    "SingleNet/SingleNet_seed1.pt": "1U3_DHgKhZYheYHDkBXXSUuziJSlB5L3m",
-    "SingleNet/SingleNet_seed2.pt": "1S8hxD-W9IExqHSpfrPqgSuidPBdgZOOk",
-    "SingleNet/SingleNet_seed3.pt": "1Zxi73cmiYF7FhOQaOUqIQRIYn4eZUrlG",
+    "OurModel/OurModel_seed1.pt": "1TGD7kR9WJF6tt8bTH03VSAXDbnT8Mhmi",
+    "OurModel/OurModel_seed2.pt": "1_BQBChx855H5mP3PLh6ZNljOaTEZusT1",
+    "OurModel/OurModel_seed3.pt": "1cmQiaDHYWZc_NM3V4ng8rid-kQkCjbvy",
+    "TinyCNN/TinyCNN_seed1.pt": "1KDlDklCmQ7w-Cc9w7p6_LV-QzID-AX-f",
+    "TinyCNN/TinyCNN_seed2.pt": "1QoChsD_MfOS61q01KDyf9DMvvtTWxvPh",
+    "TinyCNN/TinyCNN_seed3.pt": "1kTaN5ju-GJUGelSIqTnrOtU2Jb9Udrp2",
+    "SingleNet/SingleNet_seed1.pt": "1XjZnxWPRokHCDWAPQpiTKbLH5UaLDDXb",
+    "SingleNet/SingleNet_seed2.pt": "1garhT-YYrodK_1bmzht9Suz28vMx4ZG_",
+    "SingleNet/SingleNet_seed3.pt": "1NiObWmChdRAhzIN1eHGmj26eq3z6bna5",
+    "OurModel_NoAttention/OurModel_NoAttention_seed1.pt": "1m0LpTpSRnsfbkFXyT2t_17V3cQDGXPHH",
+    "OurModel_NoAttention/OurModel_NoAttention_seed2.pt": "18Ck-4UGby3OwhIuWFV0rN9XFkAzqrQ7F",
+    "OurModel_NoAttention/OurModel_NoAttention_seed3.pt": "1e6l4rcsFywyRXMPCzkrQIaqLG9e2ZTmj",
+    "OurModel_BaselineLoss/OurModel_BaselineLoss_seed1.pt": "1Sh0myXRvQeQ2BwohJro-0rWCGv9H01_t",
+    "OurModel_BaselineLoss/OurModel_BaselineLoss_seed2.pt": "1z-TB0Jfl2O0tg9L27NTe4GA4TnVAI9ac",
+    "OurModel_BaselineLoss/OurModel_BaselineLoss_seed3.pt": "1zfdLMLGSxkE1W35DP9HmYXuP9vwQShQG",
+    "OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss_seed1.pt":
+        "1PTsmbg136KHmg6r0HnOHp-YqpevScMR4",
+    "OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss_seed2.pt":
+        "1KqclD0ocQeNFwOT4lMz-A2SWsGi8ncSo",
+    "OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss_seed3.pt":
+        "1YCCgdL2I7jiQ_mAwN1DMYzxdiJaEUJuc",
+    "BezierLaneNet/BezierLaneNet.pt": "17I7DHEJhz-G0_1oTIStKhAdGe4CEyV5d",
+    "YOLO26n_run2/YOLO26n_run2.pt": "1_79xTGXvwTVHqqRfZGA69FRB1KQwbaFW",
 }
 MODELS = list(dict.fromkeys(f.split("/")[0] for f in SHA256))
 ROOT = Path(__file__).resolve().parents[1]
