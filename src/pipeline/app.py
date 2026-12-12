@@ -4,6 +4,7 @@ from pathlib import Path
 from pipeline import (
     PROJECT_ROOT,
     find_sample_video,
+    missing_sample_message,
     PipelinePredictor,
     Pipeline,
     ShowObjectFilter,
@@ -12,6 +13,8 @@ from pipeline import (
 # usage: python src/pipeline/app.py [input video] [output video]
 # default input: media/sample.mp4, or any video named sample_video (media/sample_video.mov, ...) when it is missing
 VIDEO = Path(sys.argv[1]) if len(sys.argv) > 1 else find_sample_video()
+if not VIDEO.is_file():
+    sys.exit(missing_sample_message(VIDEO) if len(sys.argv) <= 1 else f"File not found: {VIDEO}")
 OUTPUT = Path(sys.argv[2]) if len(sys.argv) > 2 else PROJECT_ROOT / "outputs" / "output.mp4"
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 

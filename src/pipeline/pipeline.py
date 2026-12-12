@@ -66,6 +66,12 @@ def find_sample_video(preferred: Path | str | None = None) -> Path:
     return preferred
 
 
+def missing_sample_message(path: Path | str) -> str:
+    """The error shown when the sample video is not there, e.g. "Missing sample.mp4 in D:/.../media"."""
+    path = Path(path)
+    return f"Missing {path.name} in {path.parent}"
+
+
 def _load_lane_model(checkpoint: Path, device: torch.device):
     """Load BezierLaneNet ResNet-18 (src/lane_detection/model/bezierlanenet.py) and its checkpoint.
 

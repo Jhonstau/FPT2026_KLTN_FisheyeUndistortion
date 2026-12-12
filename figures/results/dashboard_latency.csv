@@ -1,0 +1,15 @@
+pacing,stage,mean_ms,p5_ms,p95_ms,max_ms,frames,runs,fps_mean_of_runs
+realtime,Reading the frame,4.4,3.72,5.28,8.3,1800,3,19.81
+realtime,Undistortion,2.33,2.03,2.77,5.34,1800,3,19.81
+realtime,Lane detector,12.47,11.74,13.88,16.26,1800,3,19.81
+realtime,Vehicle detector,12.43,10.74,16.3,31.42,1800,3,19.81
+realtime,Tracking and warnings,2.76,1.71,3.96,6.85,1800,3,19.81
+realtime,Drawing and output,15.61,12.41,20.44,29.31,1800,3,19.81
+realtime,Whole frame,50.0,44.9,56.86,74.18,1800,3,19.81
+max,Reading the frame,4.09,3.45,4.83,6.98,1800,3,20.68
+max,Undistortion,2.32,1.95,2.81,4.48,1800,3,20.68
+max,Lane detector,12.22,11.35,13.53,15.72,1800,3,20.68
+max,Vehicle detector,11.62,10.63,13.13,19.05,1800,3,20.68
+max,Tracking and warnings,2.51,1.6,3.55,5.09,1800,3,20.68
+max,Drawing and output,15.18,12.04,20.22,23.07,1800,3,20.68
+max,Whole frame,47.94,43.39,53.67,66.65,1800,3,20.68

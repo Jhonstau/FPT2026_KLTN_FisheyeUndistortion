@@ -103,7 +103,8 @@ def _cached_state():
         if now - _state_cache["t"] > STATE_TTL_S:
             snap = engine.snapshot()
             sample = de.sample_video()
-            snap["sample"] = {"path": str(sample), "exists": sample.is_file()}
+            snap["sample"] = {"path": str(sample), "exists": sample.is_file(),
+                              "error": None if sample.is_file() else de.missing_sample_message(sample)}
             _state_cache.update(t=now, body=json.dumps(_clean(snap)).encode(), status=snap["status"])
         return _state_cache["body"], _state_cache["status"]
 
@@ -119,7 +120,10 @@ def open_source():
     body = request.get_json(force=True)
     kind, spec = body.get("kind"), str(body.get("spec", "")).strip().strip('"')
     if kind == "sample":
-        kind, spec = "file", str(de.sample_video())
+        sample = de.sample_video()
+        if not sample.is_file():
+            return jsonify(ok=False, error=de.missing_sample_message(sample)), 400
+        kind, spec = "file", str(sample)
     if kind == "file" and not Path(spec).is_file():
         return jsonify(ok=False, error=f"File not found: {spec}"), 400
     if kind == "camera" and not spec.isdigit():
@@ -324,7 +328,9 @@ def main():
     a = ap.parse_args()
 
     engine = de.Engine(device=a.device)
-    if a.open:
+    if a.open == "sample" and not de.sample_video().is_file():
+        print(de.missing_sample_message(de.sample_video()), flush=True)
+    elif a.open:
         engine.open_source("file", str(de.sample_video()) if a.open == "sample" else a.open)
     url = f"http://{'127.0.0.1' if a.host == '0.0.0.0' else a.host}:{a.port}"
     print(f"Dashboard: {url}", flush=True)

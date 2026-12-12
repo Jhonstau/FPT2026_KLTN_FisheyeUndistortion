@@ -1,7 +1,7 @@
 component,milliseconds
-Lens model: TinyCNN,6.3
-Lens model: SingleNet,23.7
-Lens model: Our Model,11.3
-"Undistortion (cv2.remap, 640 x 640)",0.7
-Lane detection: BézierLaneNet (ResNet-18),4.3
-Vehicle detection: YOLO26n,10.7
+Lens model: TinyCNN,4.9
+Lens model: SingleNet,18.4
+Lens model: Our Model,10.49
+Un-distortion Remap,0.91
+Lane detection: BézierLaneNet,4.9
+Vehicle detection: YOLO26n,11.19

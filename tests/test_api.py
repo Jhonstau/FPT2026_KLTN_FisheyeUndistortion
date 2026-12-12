@@ -43,6 +43,7 @@ def client(tmp_path, monkeypatch):
     fake.RECORD_DIR = tmp_path / "recordings"
     fake.SAMPLE_VIDEO = tmp_path / "missing.mp4"
     fake.sample_video = lambda: fake.SAMPLE_VIDEO
+    fake.missing_sample_message = lambda path: f"Missing {path.name} in {path.parent}"
     fake.BRANCHES = ("fisheye", "undistorted")
     fake.IMAGE_EXT = {".jpg", ".jpeg", ".png"}
     monkeypatch.setitem(sys.modules, "dashboard_engine", fake)
@@ -72,6 +73,8 @@ def test_open_validates_input(client):
     c, d = client
     assert c.post("/api/open", json={"kind": "file", "spec": "Z:/no/such/file.mp4"}).status_code == 400
     assert c.post("/api/open", json={"kind": "camera", "spec": "abc"}).status_code == 400
+    r = c.post("/api/open", json={"kind": "sample"})
+    assert r.status_code == 400 and r.get_json()["error"].startswith("Missing missing.mp4 in ")
     assert c.post("/api/open", json={"kind": "camera", "spec": "0"}).status_code == 200
     assert d.engine.opened == [("camera", "0")]
 

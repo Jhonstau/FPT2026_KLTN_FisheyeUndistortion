@@ -419,7 +419,9 @@ function render() {
     $("#cover-open").hidden = true;
   } else {
     $("#cover-title").textContent = "No video open";
-    $("#cover-sub").textContent = "Open the sample street video, or choose a file, image, camera or stream on the right.";
+    $("#cover-sub").textContent = S.sample && S.sample.error
+      ? `${S.sample.error}. Add the video there, or choose a file, image, camera or stream on the right.`
+      : "Open the sample street video, or choose a file, image, camera or stream on the right.";
     $("#cover-open").hidden = false;
   }
   const isImage = src && src.kind === "image";

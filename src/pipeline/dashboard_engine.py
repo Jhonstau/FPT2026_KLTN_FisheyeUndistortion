@@ -49,7 +49,7 @@ import torch
 
 from pipeline import (DEFAULT_LANE_CKPT, DEFAULT_OBJECT_CKPT, DEFAULT_SAMPLE_VIDEO, VIRTUAL_HORIZON_MARGIN,
                       FisheyeUndistorter, Pipeline, PipelinePredictor, ShowObjectFilter, _yolo_precision,
-                      find_sample_video)
+                      find_sample_video, missing_sample_message)
 from undistortion.lens_estimator import (ALL_MODELS as LENS_MODELS, DEFAULT_MODEL as DEFAULT_LENS_MODEL,
                                          LABELS as _LENS_NAMES, LensEstimator, checkpoint_path as lens_checkpoint)
 from undistortion.virtual_view import VirtualViews, heading_from_pairs
@@ -91,6 +91,7 @@ VIEW_SIZE = (WORK_SIDE, WORK_SIDE)
 WINDOW_S = 10.0          # rolling statistics window
 CHART_S = 60.0           # chart history
 MAX_RECORDS = 200_000
+RECORD_GAP_S = 2.0       # a longer jump in time while recording (seek, loop, pause) starts the recording clock again
 DELAY_WINDOW_S = 1.0     # the delay gauges are the mean over the frames processed in the last second
 # delay from the camera to the warning, in the order a frame goes through it (Prometheus label -> name). The
 # camera-to-laptop part cannot be timed per frame (no shared clock with the camera): it is the latest screen-flash
@@ -171,7 +172,8 @@ def to_browser_mp4(src: Path) -> Path:
         return src
     dst = src.with_name(src.stem.replace("_raw", "") + ".mp4")
     cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(src),
-           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "23", str(dst)]
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "23", "-bf", "0",
+           "-movflags", "+faststart", str(dst)]
     if subprocess.run(cmd).returncode != 0:
         return src
     src.unlink(missing_ok=True)
@@ -984,7 +986,7 @@ class Engine:
             thumb = cv2.resize(frame, (320, int(frame.shape[0] * 320 / frame.shape[1])), interpolation=cv2.INTER_AREA)
             self._publish("source", cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes())
         if self.recording is not None:
-            self._write_record(out, c)
+            self._write_record(out, t)
 
         total_ms = (time.perf_counter() - t_start) * 1e3
         und_ms = sum(prep.values())             # undistortion map or re-aimed views (the fisheye crop is ~0 ms)
@@ -1027,7 +1029,8 @@ class Engine:
             RECORD_DIR.mkdir(parents=True, exist_ok=True)
             path = RECORD_DIR / f"session_{datetime.now():%Y%m%d_%H%M%S}_raw.mp4"
             writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), self.source.fps, (1280, 400))
-            self.recording = {"path": path, "writer": writer, "frames": 0, "since": time.time()}
+            self.recording = {"path": path, "writer": writer, "frames": 0, "since": time.time(),
+                              "fps": self.source.fps, "t_last": None, "t0": 0.0, "f0": 0}
         elif not on and self.recording is not None:
             rec, self.recording = self.recording, None
             rec["writer"].release()
@@ -1039,7 +1042,9 @@ class Engine:
                 entry.update(name=final.name, state="ready")
             threading.Thread(target=encode, daemon=True).start()
 
-    def _write_record(self, out, c):
+    def _write_record(self, out, t):
+        """Write the side-by-side canvas as often as the time since the last processed frame needs, so the
+        recording plays at the video's own speed even when frames were skipped to keep up."""
         canvas = np.full((400, 1280, 3), 30, np.uint8)
         for i, k in enumerate(BRANCHES):
             x0 = i * 640
@@ -1054,8 +1059,16 @@ class Engine:
             s = min(640 / w, 384 / h)
             img = cv2.resize(img, (int(w * s), int(h * s)))
             canvas[16:16 + img.shape[0], x0:x0 + img.shape[1]] = img
-        self.recording["writer"].write(canvas)
-        self.recording["frames"] += 1
+        rec = self.recording
+        dt = None if rec["t_last"] is None else t - rec["t_last"]
+        rec["t_last"] = t
+        if dt is None or not 0 < dt <= RECORD_GAP_S:
+            rec["t0"], rec["f0"], n = t, rec["frames"], 1
+        else:
+            n = round((t - rec["t0"]) * rec["fps"]) + 1 - (rec["frames"] - rec["f0"])
+        for _ in range(n):
+            rec["writer"].write(canvas)
+        rec["frames"] += max(n, 0)
 
     # -------------------------------------------------------------- state for the page
     def snapshot(self) -> dict:
