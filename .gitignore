@@ -6,9 +6,8 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 
-# checkpoints: the SingleNet checkpoints (240 MB each) are over GitHub's 100 MB file limit, so they are on Google
-# Drive, fetched with scripts/download_models.py (see README).
-models/SingleNet/*.pt
+# checkpoints: all on Google Drive, fetched with scripts/download_models.py (see README)
+models/**/*.pt
 *.pth
 *.onnx
 

@@ -38,7 +38,7 @@ retraining the detectors and without manual calibration.
 | `src/lane_detection/` | BezierLaneNet (`model/bezierlanenet.py`), lane data preparation (`data/`), training notebook (`train/`) |
 | `src/object_detection/` | detection dataset building (`data/`, including the image list `dataset_YOLO26n_run2.csv`), YOLO26n training (`train/`) |
 | `src/pipeline/` | end-to-end pipeline (`pipeline.py`, `app.py`), warning module (`warning/`), web dashboard and REST API (`dashboard.py`, `dashboard_static/`), camera delay test (`measure_camera_delay.py`), speed benchmark (`benchmark_speed.py`), one video per lens model (`run_lens_models.py`) |
-| `models/<model>/` | lens models: checkpoints `<model>_seed1.pt`, `_seed2.pt`, `_seed3.pt` (SingleNet's are on Google Drive, see section 1) and per seed `metrics_`, `history_`, `train_` (Kaggle log), `predictions_`, `image_metrics_` and `training_curves_<model>_seed<seed>`; detectors: `<model>.pt` and result files |
+| `models/<model>/` | lens models: checkpoints `<model>_seed1.pt`, `_seed2.pt`, `_seed3.pt` (on Google Drive, see section 1) and per seed `metrics_`, `history_`, `train_` (Kaggle log), `predictions_`, `image_metrics_` and `training_curves_<model>_seed<seed>`; detectors: `<model>.pt` and result files |
 | `configs/` | training configuration of every model (`train_<model>.json` / `.yaml`), label statistics of the dataset (`label_stats.json`) |
 | `tests/` | unit, API and model tests (`pytest`), load test (`tests/load/`) |
 | `docker/`, `docker-compose.yml`, `docker-compose.gpu.yml` | dashboard image, Prometheus and Grafana configuration |
@@ -50,24 +50,24 @@ retraining the detectors and without manual calibration.
 
 Every lens model was trained with seeds 1, 2 and 3, so it has three checkpoints, `models/<name>/<name>_seed<seed>.pt`.
 The dashboard, the pipeline and the tools use seed 1 (`DEFAULT_SEED` in `src/undistortion/lens_estimator.py`);
-`evaluate.py` scores all three. All checkpoints are in git except SingleNet's: at 240 MB each they are over GitHub's
-100 MB file limit, so they are on Google Drive, with their result files:
-https://drive.google.com/drive/folders/1OGvYD3lUD6IsKXm0P0TufgKms67xhIz8
+`evaluate.py` scores all three. The checkpoints are not in git (888 MB together, SingleNet alone 240 MB per seed);
+they are on Google Drive, in the same `models/<name>/` folders as in this repository:
+https://drive.google.com/drive/folders/1bh1npwCEVm3nqzBOEs6_PecMAK89iLdU
 
 ```bash
 python scripts/download_models.py                       # every missing checkpoint
-python scripts/download_models.py --models SingleNet    # only the three SingleNet checkpoints
+python scripts/download_models.py --models OurModel     # only some models (all their seeds)
 ```
 
-The script needs only the Python standard library and checks every file against its SHA-256 hash. The SingleNet
-checkpoints can also be downloaded by hand from the Drive folder into `models/SingleNet/`. Without them the
-dashboard simply leaves SingleNet out of the lens model menu.
+The script needs only the Python standard library and checks every file against its SHA-256 hash. The checkpoints
+can also be downloaded by hand from the Drive folder into `models/`. The dashboard lists only the lens models whose
+checkpoint is there.
 
 | Model | Files |
 |---|---|
 | Our Model (lens, used by the pipeline) | `models/OurModel/OurModel_seed{1,2,3}.pt` |
 | TinyCNN (lens, baseline) | `models/TinyCNN/TinyCNN_seed{1,2,3}.pt` |
-| SingleNet (lens, baseline) | `models/SingleNet/SingleNet_seed{1,2,3}.pt` (Google Drive) |
+| SingleNet (lens, baseline) | `models/SingleNet/SingleNet_seed{1,2,3}.pt` |
 | Ablation: No Attention (lens) | `models/OurModel_NoAttention/OurModel_NoAttention_seed{1,2,3}.pt` |
 | Ablation: Baseline Loss (lens) | `models/OurModel_BaselineLoss/OurModel_BaselineLoss_seed{1,2,3}.pt` |
 | Ablation: No Attention + Baseline Loss (lens) | `models/OurModel_NoAttention_BaselineLoss/OurModel_NoAttention_BaselineLoss_seed{1,2,3}.pt` |
@@ -229,7 +229,7 @@ The training logs and per-epoch histories behind the report's figures are in `mo
 | Warning demo | runs the warning module on a simulated road, no models needed | `python demo_synthetic.py drift` or `lane_change`, from `src/pipeline/warning/` | `risk_<scenario>.mp4`, `risk_<scenario>.jsonl` |
 | Load test | Locust load test of the dashboard API at several user counts; the dashboard must be running | `python tests/load/run_load_test.py --users 10,50,100,200 --time 60s` | `outputs/loadtest/summary.md` |
 | System figures | deployment architecture and session sequence diagrams | `python docs/architecture/system_figures.py` | `docs/architecture/figures/*.png` |
-| Checkpoints | downloads missing checkpoints (from GitHub; SingleNet's from Google Drive) and checks their SHA-256 hashes | `python scripts/download_models.py [--models SingleNet] [--force]` | `models/<name>/<name>_seed<seed>.pt`, `models/<name>/<name>.pt` |
+| Checkpoints | downloads missing checkpoints from Google Drive and checks their SHA-256 hashes | `python scripts/download_models.py [--models OurModel] [--force]` | `models/<name>/<name>_seed<seed>.pt`, `models/<name>/<name>.pt` |
 
 ## Data and licence notes
 

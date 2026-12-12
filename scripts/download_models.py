@@ -6,9 +6,10 @@ To use it, run from the repository root:
     python scripts/download_models.py --models SingleNet       # only some models (all their seeds)
     python scripts/download_models.py --force                  # download again even if the file is there
 
-All checkpoints except SingleNet's come from the GitHub repository (they are in git); the three SingleNet checkpoints
-(240 MB each, over GitHub's 100 MB file limit) come from Google Drive. Only the Python standard library is needed.
-Every file is checked against its SHA-256 hash.
+The checkpoints are not in git (888 MB together); they come from the Google Drive folder
+https://drive.google.com/drive/folders/1bh1npwCEVm3nqzBOEs6_PecMAK89iLdU
+with the same models/<name>/ layout. Only the Python standard library is needed. Every file is checked against its
+SHA-256 hash.
 """
 import argparse
 import hashlib
@@ -16,7 +17,6 @@ import shutil
 import urllib.request
 from pathlib import Path
 
-REPO = "Jhonstau/FPT2026_KLTN_FisheyeUndistortion"
 # checkpoint file (relative to models/) -> SHA-256
 SHA256 = {
     # lens estimation: our model, the two baselines, the three ablation runs of our model; seeds 1, 2, 3
@@ -26,9 +26,9 @@ SHA256 = {
     "TinyCNN/TinyCNN_seed1.pt": "8aabef9439b4f0263ad94f776f9cb1c248d3d5f9045ba48e0e952a7d20c13d13",
     "TinyCNN/TinyCNN_seed2.pt": "b931ad1b88d8475e4d2295a04e048f6715d16d012532206f6ed7c0d488f0558a",
     "TinyCNN/TinyCNN_seed3.pt": "1297e856e59995f842e58394a08883a027e22af82f8d33882c82254c3e2ae14a",
-    "SingleNet/SingleNet_seed1.pt": "db1005984e05509adac432f20f4aee8242106bb38caae803253b4896613bf2fa",   # not in git
-    "SingleNet/SingleNet_seed2.pt": "416924807244f2da305ff385bbf399b9c6a4c6198a144cbf10150baf67a34da4",   # not in git
-    "SingleNet/SingleNet_seed3.pt": "3e5a84115b0ac0af90740998b5ded9ea33ffbcaa236201a6cd6a3b7da5133bf4",   # not in git
+    "SingleNet/SingleNet_seed1.pt": "db1005984e05509adac432f20f4aee8242106bb38caae803253b4896613bf2fa",
+    "SingleNet/SingleNet_seed2.pt": "416924807244f2da305ff385bbf399b9c6a4c6198a144cbf10150baf67a34da4",
+    "SingleNet/SingleNet_seed3.pt": "3e5a84115b0ac0af90740998b5ded9ea33ffbcaa236201a6cd6a3b7da5133bf4",
     "OurModel_NoAttention/OurModel_NoAttention_seed1.pt": "14551b22c2ed03592bdc9808516989bc4674bbe8f4718d9a18a70e1511725795",
     "OurModel_NoAttention/OurModel_NoAttention_seed2.pt": "fb00348abe0530e3c9541ba7154404b8e0ed23eba15c88efe456f31c12f34c88",
     "OurModel_NoAttention/OurModel_NoAttention_seed3.pt": "c8f5fa1316082bcf74b91a441bf0cc5479563032fd8dea8bf61b89d9a78ad363",
@@ -45,8 +45,7 @@ SHA256 = {
     "BezierLaneNet/BezierLaneNet.pt": "65909ba8d3cd1a4425221e13df89e88e0be7ffad79f9ef6541bb3c4a57f2d7c9",
     "YOLO26n_run2/YOLO26n_run2.pt": "44a02f844d7127466742194c22a9b04167459901f11ca5692d23d9943f4b40e4",   # YOLO26n
 }
-# files not in git: Google Drive file id (https://drive.google.com/file/d/<id>/view); all three are in the folder
-# https://drive.google.com/drive/folders/1OGvYD3lUD6IsKXm0P0TufgKms67xhIz8
+# checkpoint file -> Google Drive file id (https://drive.google.com/file/d/<id>/view), folder https://drive.google.com/drive/folders/1bh1npwCEVm3nqzBOEs6_PecMAK89iLdU
 DRIVE_ID = {
     "SingleNet/SingleNet_seed1.pt": "1U3_DHgKhZYheYHDkBXXSUuziJSlB5L3m",
     "SingleNet/SingleNet_seed2.pt": "1S8hxD-W9IExqHSpfrPqgSuidPBdgZOOk",
@@ -65,9 +64,7 @@ def sha256(path: Path) -> str:
 
 
 def url_of(rel: str) -> str:
-    if rel in DRIVE_ID:
-        return f"https://drive.usercontent.google.com/download?id={DRIVE_ID[rel]}&export=download&confirm=t"
-    return f"https://github.com/{REPO}/raw/main/models/{rel}"
+    return f"https://drive.usercontent.google.com/download?id={DRIVE_ID[rel]}&export=download&confirm=t"
 
 
 def main():
@@ -82,7 +79,7 @@ def main():
         if dst.exists() and not a.force and sha256(dst) == want:
             print(f"{rel}: already there")
             continue
-        if rel in DRIVE_ID and not DRIVE_ID[rel]:
+        if not DRIVE_ID.get(rel):
             print(f"{rel}: no Google Drive link yet, skipped")
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)

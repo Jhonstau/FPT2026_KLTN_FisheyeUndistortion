@@ -1,9 +1,9 @@
 # Checkpoints: fisheye lens estimation and driver warning pipeline
 
 Checkpoints and result files of the FPT University capstone project "Real-time Vision-Based Lane Detection, Object
-Detection, and Collision Warning System using Fisheye Camera for Driver Assistance" (group GFA26AI05). All of them
-are in git except the three SingleNet checkpoints (240 MB each, over GitHub's 100 MB file limit), which are on Google
-Drive: https://drive.google.com/drive/folders/1OGvYD3lUD6IsKXm0P0TufgKms67xhIz8 (see the main README, section 1).
+Detection, and Collision Warning System using Fisheye Camera for Driver Assistance" (group GFA26AI05). The result files
+are in git; the checkpoints (`*.pt`, 888 MB together) are on Google Drive, in the same folders:
+https://drive.google.com/drive/folders/1bh1npwCEVm3nqzBOEs6_PecMAK89iLdU (see the main README, section 1).
 
 Each folder holds one model; every file is named after its model. Every lens model was trained with seeds 1, 2 and 3,
 so its files come in threes (`<name>_seed1.pt`, `<name>_seed2.pt`, `<name>_seed3.pt`, ...).
